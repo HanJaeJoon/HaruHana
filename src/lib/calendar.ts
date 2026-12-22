@@ -16,6 +16,11 @@ export function shiftMonth(month: Month, delta: number): Month {
   return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, '0')}`;
 }
 
+export function formatMonthLabel(month: Month, locale: string): string {
+  const [year, m] = splitMonth(month);
+  return new Date(year, m - 1, 1).toLocaleDateString(locale, { year: 'numeric', month: 'long' });
+}
+
 /**
  * 주 단위 7칸 배열. 날짜가 없는 칸은 null 이다.
  * 주는 일요일에 시작한다 (Date.getDay 와 같은 기준).

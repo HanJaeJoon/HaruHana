@@ -62,8 +62,12 @@ type Strings = {
   wd5: string;
   wd6: string;
   calendarTitle: string;
+  calendarPrevMonth: string;
+  calendarNextMonth: string;
+  calendarEditHint: string;
   archiveTitle: string;
   archiveEmpty: string;
+  archiveEmptyHint: string;
   archiveAchieved: string;
   archiveClosed: string;
   archiveDays: string;
@@ -161,8 +165,12 @@ export const translations: Record<AppLocale, Strings> = {
     wd5: '금',
     wd6: '토',
     calendarTitle: '기록',
+    calendarPrevMonth: '이전 달',
+    calendarNextMonth: '다음 달',
+    calendarEditHint: '오늘과 어제는 날짜를 눌러 기록을 바꿀 수 있어요.',
     archiveTitle: '지난 목표',
     archiveEmpty: '아직 마친 목표가 없어요.',
+    archiveEmptyHint: '설정에서 목표를 마치면 기록과 함께 여기에 남아요.',
     archiveAchieved: '달성',
     archiveClosed: '마감',
     archiveDays: '%{days}일 해냄',
@@ -258,8 +266,12 @@ export const translations: Record<AppLocale, Strings> = {
     wd5: 'Fri',
     wd6: 'Sat',
     calendarTitle: 'Record',
+    calendarPrevMonth: 'Previous month',
+    calendarNextMonth: 'Next month',
+    calendarEditHint: 'Tap today or yesterday to change its record.',
     archiveTitle: 'Past goals',
     archiveEmpty: 'No finished goals yet.',
+    archiveEmptyHint: 'When you finish a goal in Settings, it stays here with its record.',
     archiveAchieved: 'Achieved',
     archiveClosed: 'Closed',
     archiveDays: '%{days} days done',

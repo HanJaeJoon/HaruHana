@@ -28,10 +28,10 @@ export function MonthCalendar({ month, records, today, colors, accentColor, onSe
   const weeks = buildMonthGrid(month);
 
   return (
-    <View style={styles.calendar}>
-      <View style={styles.week}>
+    <View>
+      <View style={[styles.week, styles.header]}>
         {WEEKDAYS.map((key) => (
-          <Text key={key} style={[styles.weekday, { color: colors.faint }]}>
+          <Text key={key} style={[styles.weekday, { color: colors.subtext }]}>
             {t(key)}
           </Text>
         ))}
@@ -45,14 +45,19 @@ export function MonthCalendar({ month, records, today, colors, accentColor, onSe
             const record = findRecord(records, date);
             const editable = onSelectDay !== undefined && isEditable(date, today);
 
-            return (
-              <TouchableOpacity
-                key={date}
-                style={styles.cell}
-                disabled={!editable}
-                onPress={() => onSelectDay?.(date)}
-              >
-                <Text style={[styles.day, { color: date === today ? colors.text : colors.subtext }]}>
+            // 못 한 날은 고칠 수 있는 칸에서만 읽는다 - 지난 날은 화면처럼 미기록과 같은 무게로 둔다.
+            const status = record?.done ? t('done') : record && editable ? t('notDone') : null;
+            const label = status ? `${date}, ${status}` : date;
+
+            const content = (
+              <>
+                <Text
+                  style={[
+                    styles.day,
+                    date === today ? styles.today : null,
+                    { color: date === today ? colors.text : colors.subtext },
+                  ]}
+                >
                   {dayOfMonth(date)}
                 </Text>
                 <View
@@ -65,6 +70,27 @@ export function MonthCalendar({ month, records, today, colors, accentColor, onSe
                         : null,
                   ]}
                 />
+              </>
+            );
+
+            // TouchableOpacity 는 disabled 를 접근성 상태로 내보내 "비활성 버튼"으로 읽히므로 View 를 쓴다.
+            if (!editable) {
+              return (
+                <View key={date} style={styles.cell} accessible accessibilityRole="text" accessibilityLabel={label}>
+                  {content}
+                </View>
+              );
+            }
+
+            return (
+              <TouchableOpacity
+                key={date}
+                style={styles.cell}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                onPress={() => onSelectDay(date)}
+              >
+                {content}
               </TouchableOpacity>
             );
           })}
@@ -75,11 +101,11 @@ export function MonthCalendar({ month, records, today, colors, accentColor, onSe
 }
 
 const styles = StyleSheet.create({
-  calendar: {
-    gap: 6,
-  },
   week: {
     flexDirection: 'row',
+  },
+  header: {
+    marginBottom: 6,
   },
   weekday: {
     flex: 1,
@@ -88,12 +114,17 @@ const styles = StyleSheet.create({
   },
   cell: {
     flex: 1,
+    minHeight: 48,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 6,
     gap: 4,
   },
   day: {
     fontSize: 13,
+  },
+  today: {
+    fontWeight: '700',
   },
   dot: {
     width: 8,

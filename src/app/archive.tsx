@@ -21,7 +21,12 @@ export default function Archive() {
         {t('archiveTitle')}
       </Text>
 
-      {archive.length === 0 && <Text style={[styles.empty, { color: colors.subtext }]}>{t('archiveEmpty')}</Text>}
+      {archive.length === 0 && (
+        <>
+          <Text style={[styles.empty, { color: colors.subtext }]}>{t('archiveEmpty')}</Text>
+          <Text style={[styles.empty, { color: colors.subtext }]}>{t('archiveEmptyHint')}</Text>
+        </>
+      )}
 
       {archive.map((entry) => (
         <View

@@ -5,10 +5,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '@/kit/theme';
 
 import { THEME_OVERRIDES, useAccent } from '@/lib/branding';
-import { shiftMonth } from '@/lib/calendar';
+import { formatMonthLabel, shiftMonth } from '@/lib/calendar';
 import { monthOf } from '@/lib/dates';
 import { useHabit } from '@/lib/habitContext';
-import { t } from '@/lib/i18n';
+import { appLocale, t } from '@/lib/i18n';
 import { findRecord } from '@/lib/records';
 import { useToday } from '@/lib/useToday';
 
@@ -45,10 +45,13 @@ export default function Calendar() {
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={[styles.month, { color: colors.text }]}>{month}</Text>
+        <Text accessibilityRole="header" style={[styles.month, { color: colors.text }]}>
+          {formatMonthLabel(month, appLocale)}
+        </Text>
         <View style={styles.headerButtons}>
           <PressButton
             label="<"
+            accessibilityLabel={t('calendarPrevMonth')}
             onPress={() => setMonth(shiftMonth(month, -1))}
             colors={colors}
             accent={accent}
@@ -57,6 +60,7 @@ export default function Calendar() {
           />
           <PressButton
             label=">"
+            accessibilityLabel={t('calendarNextMonth')}
             onPress={() => setMonth(shiftMonth(month, 1))}
             colors={colors}
             accent={accent}
@@ -75,7 +79,8 @@ export default function Calendar() {
         onSelectDay={cycle}
       />
 
-      <Text style={[styles.note, { color: colors.faint }]}>{t('oneThingLabel')}: {goal.oneThing}</Text>
+      <Text style={[styles.note, { color: colors.subtext }]}>{t('calendarEditHint')}</Text>
+      <Text style={[styles.note, { color: colors.subtext }]}>{t('oneThingLabel')}: {goal.oneThing}</Text>
     </ScrollView>
   );
 }
@@ -98,6 +103,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   month: {
+    // 긴 영문 월 이름과 큰 글꼴이 이동 버튼을 화면 밖으로 밀지 않게 한다.
+    flexShrink: 1,
     fontSize: 20,
     fontWeight: '700',
   },

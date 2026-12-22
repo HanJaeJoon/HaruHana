@@ -1,4 +1,4 @@
-import { buildMonthGrid, monthLength, shiftMonth } from '../calendar';
+import { buildMonthGrid, formatMonthLabel, monthLength, shiftMonth } from '../calendar';
 import { dayOfMonth, monthOf } from '../dates';
 
 describe('monthLength', () => {
@@ -15,6 +15,18 @@ describe('shiftMonth', () => {
     expect(shiftMonth('2026-08', 1)).toBe('2026-09');
     expect(shiftMonth('2026-12', 1)).toBe('2027-01');
     expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+  });
+});
+
+describe('formatMonthLabel', () => {
+  it('로캘에 맞는 연월 표기를 만든다', () => {
+    expect(formatMonthLabel('2026-12', 'ko')).toBe('2026년 12월');
+    expect(formatMonthLabel('2026-12', 'en')).toBe('December 2026');
+  });
+
+  it('1월도 앞 해로 밀리지 않는다', () => {
+    expect(formatMonthLabel('2027-01', 'ko')).toBe('2027년 1월');
+    expect(formatMonthLabel('2027-01', 'en')).toBe('January 2027');
   });
 });
 
