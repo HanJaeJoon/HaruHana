@@ -78,12 +78,14 @@ export default function Today() {
       )}
 
       <View style={styles.goalBlock}>
-        <Text style={[styles.label, { color: colors.faint }]}>{t('goalLabel')}</Text>
-        <Text style={[styles.goalTitle, { color: colors.text }]}>{goal.title}</Text>
+        <Text style={[styles.label, { color: colors.subtext }]}>{t('goalLabel')}</Text>
+        <Text accessibilityRole="header" style={[styles.goalTitle, { color: colors.text }]}>
+          {goal.title}
+        </Text>
       </View>
 
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.label, { color: colors.faint }]}>{t('oneThingLabel')}</Text>
+        <Text style={[styles.label, { color: colors.subtext }]}>{t('oneThingLabel')}</Text>
         <Text style={[styles.oneThing, { color: colors.text }]}>{goal.oneThing}</Text>
         <DayCheck
           record={todayRecord}
@@ -158,6 +160,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   link: {
+    // 13pt 한 줄로도 터치 높이 48dp 이상.
+    paddingVertical: 16,
     textDecorationLine: 'underline',
   },
 });

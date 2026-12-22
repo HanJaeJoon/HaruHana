@@ -32,6 +32,7 @@ export function AreaPicker({ value, onChange, colors, accent }: Props) {
             colors={colors}
             accent={accent}
             variant={value === candidate ? 'filled' : 'outline'}
+            selected={value === candidate}
           />
         </View>
       ))}

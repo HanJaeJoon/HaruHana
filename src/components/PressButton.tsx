@@ -13,14 +13,31 @@ type Props = {
   variant?: 'filled' | 'outline';
   disabled?: boolean;
   grow?: boolean;
+  /** 토글 그룹에서 지금 선택된 항목인지. 채움만으로는 스크린 리더에 전달되지 않는다. */
+  selected?: boolean;
+  /** label 이 글리프("<" 등)라 읽을 이름이 따로 필요할 때만 넘긴다. */
+  accessibilityLabel?: string;
 };
 
-export function PressButton({ label, onPress, colors, accent, variant = 'filled', disabled, grow }: Props) {
+export function PressButton({
+  label,
+  onPress,
+  colors,
+  accent,
+  variant = 'filled',
+  disabled,
+  grow,
+  selected,
+  accessibilityLabel,
+}: Props) {
   const filled = variant === 'filled';
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled, selected }}
       style={[
         styles.button,
         grow ? styles.grow : null,
@@ -41,7 +58,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: 14,
     paddingHorizontal: 20,
+    minHeight: 48,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   grow: {
     flex: 1,

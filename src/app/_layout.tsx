@@ -90,7 +90,7 @@ function BottomNav({ pathname, colors }: { pathname: string; colors: ThemeColors
       {TABS.map((tab) => {
         const active = isTabActive(pathname, tab.href);
         const label = t(tab.labelKey);
-        const tint = active ? accent.bg : colors.faint;
+        const tint = active ? accent.bg : colors.subtext;
         return (
           <Pressable
             key={tab.href}
@@ -101,7 +101,12 @@ function BottomNav({ pathname, colors }: { pathname: string; colors: ThemeColors
             accessibilityLabel={label}
           >
             <TabIcon name={tab.icon} color={tint} />
-            <Text style={[styles.navLabel, { color: tint }, active ? styles.navLabelActive : null]} numberOfLines={1}>
+            {/* 탭 폭이 고정이라 시스템 글꼴을 크게 키우면 한 줄 라벨이 잘린다. */}
+            <Text
+              style={[styles.navLabel, { color: tint }, active ? styles.navLabelActive : null]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+            >
               {label}
             </Text>
           </Pressable>

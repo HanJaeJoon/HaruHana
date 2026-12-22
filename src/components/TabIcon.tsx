@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
  * 하단 탭 아이콘. 아이콘 폰트나 SVG 의존성 없이 View 도형만으로 그린다.
  *
  * 이 앱은 색을 쓰지 않으므로(설계 결정 8) 아이콘도 단색 선/면이다. 색은 호출부가
- * 활성/비활성에 따라 accent 또는 faint 로 넘긴다.
+ * 활성/비활성에 따라 accent 또는 subtext 로 넘긴다.
  * 이모지/유니코드 기호는 기기 폰트마다 모양과 크기가 달라 쓰지 않는다.
  */
 export type TabIconName = 'today' | 'calendar' | 'archive' | 'settings';

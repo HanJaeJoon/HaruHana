@@ -147,7 +147,11 @@ export default function Onboarding() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       {step === 'stairs' && <Block title={t('obStairsTitle')} body={t('obStairsBody')} colors={colors} />}
 
       {step === 'area' && (
@@ -159,11 +163,12 @@ export default function Onboarding() {
 
       {step === 'goal' && (
         <>
-          <Block title={t('obGoalTitle')} body={t('obGoalBody')} colors={colors} />
+          <Block title={t('obGoalTitle')} body={t('obGoalBody')} colors={colors} titleId="ob-goal-title" />
           <GoalTitleInput
             value={title}
             onChangeText={setTitle}
             placeholder={t('obGoalPlaceholder')}
+            accessibilityLabelledBy="ob-goal-title"
             colors={colors}
           />
         </>
@@ -171,13 +176,19 @@ export default function Onboarding() {
 
       {step === 'oneThing' && (
         <>
-          <Block title={t('obOneThingTitle')} body={t('obOneThingBody')} colors={colors} />
-          <Text style={[styles.hint, { color: colors.faint }]}>{t('obOneThingHint')}</Text>
+          <Block
+            title={t('obOneThingTitle')}
+            body={t('obOneThingBody')}
+            colors={colors}
+            titleId="ob-one-thing-title"
+          />
+          <Text style={[styles.hint, { color: colors.subtext }]}>{t('obOneThingHint')}</Text>
           <TextInput
             value={oneThing}
             onChangeText={setOneThing}
             placeholder={t('obOneThingPlaceholder')}
-            placeholderTextColor={colors.faint}
+            accessibilityLabelledBy="ob-one-thing-title"
+            placeholderTextColor={colors.subtext}
             multiline
             style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
           />
@@ -199,6 +210,7 @@ export default function Onboarding() {
                 colors={colors}
                 accent={accent}
                 variant={!customOpen && notify === time ? 'filled' : 'outline'}
+                selected={!customOpen && notify === time}
               />
             ))}
             <PressButton
@@ -210,6 +222,7 @@ export default function Onboarding() {
               colors={colors}
               accent={accent}
               variant={customOpen ? 'filled' : 'outline'}
+              selected={customOpen}
             />
             {customOpen && (
               <TextInput
@@ -233,6 +246,7 @@ export default function Onboarding() {
               colors={colors}
               accent={accent}
               variant={notify === null ? 'filled' : 'outline'}
+              selected={notify === null}
             />
           </View>
         </>
@@ -286,10 +300,22 @@ export default function Onboarding() {
   );
 }
 
-function Block({ title, body, colors }: { title: string; body: string; colors: ThemeColors }) {
+function Block({
+  title,
+  body,
+  colors,
+  titleId,
+}: {
+  title: string;
+  body: string;
+  colors: ThemeColors;
+  titleId?: string;
+}) {
   return (
     <View style={styles.block}>
-      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+      <Text nativeID={titleId} accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        {title}
+      </Text>
       <Text style={[styles.body, { color: colors.subtext }]}>{body}</Text>
     </View>
   );

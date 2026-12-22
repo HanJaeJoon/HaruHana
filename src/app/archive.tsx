@@ -17,7 +17,9 @@ export default function Archive() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: colors.text }]}>{t('archiveTitle')}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        {t('archiveTitle')}
+      </Text>
 
       {archive.length === 0 && <Text style={[styles.empty, { color: colors.subtext }]}>{t('archiveEmpty')}</Text>}
 
@@ -27,11 +29,11 @@ export default function Archive() {
           style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
           <View style={styles.cardHeader}>
-            <Text style={[styles.outcome, { color: colors.faint }]}>
+            <Text style={[styles.outcome, { color: colors.subtext }]}>
               {entry.outcome === 'achieved' ? t('archiveAchieved') : t('archiveClosed')}
             </Text>
             {entry.goal.area && (
-              <Text style={[styles.outcome, { color: colors.faint }]}>{t(`area_${entry.goal.area}`)}</Text>
+              <Text style={[styles.outcome, { color: colors.subtext }]}>{t(`area_${entry.goal.area}`)}</Text>
             )}
           </View>
           <Text style={[styles.goalTitle, { color: colors.text }]}>{entry.goal.title}</Text>

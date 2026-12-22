@@ -71,15 +71,31 @@ export default function Settings() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: colors.text }]}>{t('settingsTitle')}</Text>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        {t('settingsTitle')}
+      </Text>
 
       <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.faint }]}>{t('settingsGoalEdit')}</Text>
-        <Text style={[styles.body, { color: colors.subtext }]}>{t('settingsGoalTitle')}</Text>
-        <GoalTitleInput value={titleDraft} onChangeText={setTitleDraft} colors={colors} compact />
+        <Text accessibilityRole="header" style={[styles.label, { color: colors.subtext }]}>
+          {t('settingsGoalEdit')}
+        </Text>
+        <Text nativeID="settings-goal-title-label" style={[styles.body, { color: colors.subtext }]}>
+          {t('settingsGoalTitle')}
+        </Text>
+        <GoalTitleInput
+          value={titleDraft}
+          onChangeText={setTitleDraft}
+          accessibilityLabelledBy="settings-goal-title-label"
+          colors={colors}
+          compact
+        />
         <Text style={[styles.body, { color: colors.subtext }]}>{t('settingsGoalArea')}</Text>
-        <Text style={[styles.hint, { color: colors.faint }]}>{t('settingsGoalAreaHint')}</Text>
+        <Text style={[styles.hint, { color: colors.subtext }]}>{t('settingsGoalAreaHint')}</Text>
         <AreaPicker value={areaDraft} onChange={setAreaDraft} colors={colors} accent={accent} />
         {/* 제목/영역만 고치는 것이므로 66일 카운트는 유지된다. */}
         <PressButton
@@ -95,10 +111,17 @@ export default function Settings() {
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.faint }]}>{t('settingsOneThing')}</Text>
+        <Text
+          nativeID="settings-one-thing-label"
+          accessibilityRole="header"
+          style={[styles.label, { color: colors.subtext }]}
+        >
+          {t('settingsOneThing')}
+        </Text>
         <TextInput
           value={draft}
           onChangeText={setDraft}
+          accessibilityLabelledBy="settings-one-thing-label"
           multiline
           style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
         />
@@ -113,7 +136,9 @@ export default function Settings() {
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.faint }]}>{t('settingsNotification')}</Text>
+        <Text accessibilityRole="header" style={[styles.label, { color: colors.subtext }]}>
+          {t('settingsNotification')}
+        </Text>
         {/* 어느 버튼이 채워져 있는지만으로는 "지금 꺼져 있음"과 "누르면 꺼짐"이 구분되지 않는다. */}
         <Text style={[styles.body, { color: colors.subtext }]}>
           {settings.notificationTime === null
@@ -143,6 +168,7 @@ export default function Settings() {
               colors={colors}
               accent={accent}
               variant={settings.notificationTime === time ? 'filled' : 'outline'}
+              selected={settings.notificationTime === time}
             />
           ))}
           <TextInput
@@ -162,12 +188,13 @@ export default function Settings() {
             colors={colors}
             accent={accent}
             variant={settings.notificationTime === null ? 'filled' : 'outline'}
+            selected={settings.notificationTime === null}
           />
         </View>
         {/* 배터리 항목으로 바로 가는 공개 인텐트가 없어 앱 정보 화면을 연다. */}
         {settings.notificationTime !== null && Platform.OS === 'android' ? (
           <>
-            <Text style={[styles.hint, { color: colors.faint }]}>{batteryHint()}</Text>
+            <Text style={[styles.hint, { color: colors.subtext }]}>{batteryHint()}</Text>
             <PressButton
               label={t('settingsNotificationOpenAppInfo')}
               onPress={() => void Linking.openSettings()}
@@ -180,7 +207,9 @@ export default function Settings() {
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.faint }]}>{t('settingsGoalSection')}</Text>
+        <Text accessibilityRole="header" style={[styles.label, { color: colors.subtext }]}>
+          {t('settingsGoalSection')}
+        </Text>
         {confirming ? (
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.text }]}>
             <Text style={[styles.body, { color: colors.text }]}>
@@ -227,7 +256,9 @@ export default function Settings() {
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.faint }]}>{t('settingsAdsSection')}</Text>
+        <Text accessibilityRole="header" style={[styles.label, { color: colors.subtext }]}>
+          {t('settingsAdsSection')}
+        </Text>
         {privacyOptionsRequired ? (
           <PressButton
             label={t('settingsAdsPrivacy')}
@@ -266,6 +297,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
+    fontWeight: '600',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },

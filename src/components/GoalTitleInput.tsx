@@ -11,16 +11,26 @@ type Props = {
   placeholder?: string;
   /** 설정 화면처럼 다른 입력 칸과 나란히 놓일 때 쓰는 한 단계 작은 크기. */
   compact?: boolean;
+  /** 보이는 라벨 Text 의 nativeID. label 은 Android 에서 입력값 대신 읽힐 수 있어 쓰지 않는다. */
+  accessibilityLabelledBy?: string;
 };
 
 /** 올해의 목표 제목 입력. 목표 설정과 설정 화면이 같은 것을 쓴다. */
-export function GoalTitleInput({ value, onChangeText, colors, placeholder, compact }: Props) {
+export function GoalTitleInput({
+  value,
+  onChangeText,
+  colors,
+  placeholder,
+  compact,
+  accessibilityLabelledBy,
+}: Props) {
   return (
     <TextInput
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor={colors.faint}
+      placeholderTextColor={colors.subtext}
+      accessibilityLabelledBy={accessibilityLabelledBy}
       multiline
       maxLength={GOAL_TITLE_MAX_LENGTH}
       style={[
