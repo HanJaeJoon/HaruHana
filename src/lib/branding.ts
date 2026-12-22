@@ -5,6 +5,8 @@
 
 import { useColorScheme } from 'react-native';
 
+import { useThemeColors, type ThemeColors } from '@/kit/theme';
+
 export const BRANDING = {
   /** 화면 헤더와 공유 이미지에 표시되는 이름. app.json 의 expo.name 과 맞춘다. */
   appName: 'HaruHana',
@@ -34,17 +36,36 @@ export const ACCENT = {
   dark: { bg: '#f2f2f2', fg: '#111111' },
 } as const;
 
-export type Accent = (typeof ACCENT)[keyof typeof ACCENT];
-
-export function useAccent(): Accent {
-  return useColorScheme() === 'dark' ? ACCENT.dark : ACCENT.light;
-}
-
-/** kit/theme 의 기본 팔레트를 덮어쓰는 값. 광고 배너를 본문과 격리한다. */
+/** kit/theme 의 기본 팔레트를 덮어쓰는 값. 광고 배너를 본문과 격리하고, 글자와 비활성 면을 또렷하게 한다. */
 export const THEME_OVERRIDES = {
-  light: { bannerBg: '#eeeeee' },
+  light: { bannerBg: '#eeeeee', text: '#1a1a1a', buttonBg: '#e6e6e6' },
   dark: { bannerBg: '#262626' },
 } as const;
+
+/** kit 팔레트에 없는 역할. 전부 무채색이다. */
+export const EXTRA = {
+  // outline 은 buttonBg(#e6e6e6) 위에서도 3:1 을 넘는 값이다.
+  light: { outline: '#828282', onAccentMuted: '#b8b8b8' },
+  dark: { outline: '#757575', onAccentMuted: '#555555' },
+} as const;
+
+export type AppColors = ThemeColors & {
+  /** 조작 요소의 경계(입력 칸, 외곽선 버튼, 칩). 배경과 카드 위에서 3:1 이상. */
+  outline: string;
+  /** 강조 면: 채운 버튼, 해낸 날, 진행 바. */
+  accent: string;
+  /** accent 위의 글자. */
+  onAccent: string;
+  /** accent 위의 보조 글자. 4.5:1 이상. */
+  onAccentMuted: string;
+};
+
+/** 화면과 컴포넌트가 쓰는 색은 전부 여기서 나온다. */
+export function useAppColors(): AppColors {
+  const base = useThemeColors(THEME_OVERRIDES);
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  return { ...base, ...EXTRA[scheme], accent: ACCENT[scheme].bg, onAccent: ACCENT[scheme].fg };
+}
 
 export function storageKey(name: string): string {
   return `${BRANDING.storageKeyPrefix}:${name}`;

@@ -1,4 +1,11 @@
-import { buildMonthGrid, formatMonthLabel, monthLength, shiftMonth } from '../calendar';
+import {
+  buildMonthGrid,
+  formatDayLabel,
+  formatMonthLabel,
+  monthDoneCount,
+  monthLength,
+  shiftMonth,
+} from '../calendar';
 import { dayOfMonth, monthOf } from '../dates';
 
 describe('monthLength', () => {
@@ -27,6 +34,32 @@ describe('formatMonthLabel', () => {
   it('1월도 앞 해로 밀리지 않는다', () => {
     expect(formatMonthLabel('2027-01', 'ko')).toBe('2027년 1월');
     expect(formatMonthLabel('2027-01', 'en')).toBe('January 2027');
+  });
+});
+
+describe('formatDayLabel', () => {
+  it('로캘에 맞는 월일과 요일을 만든다', () => {
+    expect(formatDayLabel('2026-12-23', 'ko')).toBe('12월 23일 수요일');
+    expect(formatDayLabel('2026-12-23', 'en')).toBe('Wednesday, December 23');
+  });
+
+  it('1월 1일도 앞날로 밀리지 않는다', () => {
+    expect(formatDayLabel('2027-01-01', 'ko')).toBe('1월 1일 금요일');
+  });
+});
+
+describe('monthDoneCount', () => {
+  const records = [
+    { date: '2026-07-31', done: true },
+    { date: '2026-08-01', done: true },
+    { date: '2026-08-02', done: false },
+    { date: '2026-08-31', done: true },
+    { date: '2027-08-01', done: true },
+  ];
+
+  it('그 달에 해낸 날만 센다', () => {
+    expect(monthDoneCount(records, '2026-08')).toBe(2);
+    expect(monthDoneCount(records, '2026-09')).toBe(0);
   });
 });
 

@@ -3,9 +3,7 @@ import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { showPrivacyOptions, usePrivacyOptionsRequired } from '@/kit/ads/consent';
-import { useThemeColors } from '@/kit/theme';
-
-import { THEME_OVERRIDES, useAccent } from '@/lib/branding';
+import { useAppColors } from '@/lib/branding';
 import { useHabit } from '@/lib/habitContext';
 import { t } from '@/lib/i18n';
 import { isTimeString, type Area, type Outcome } from '@/lib/model';
@@ -26,8 +24,7 @@ function isPreset(time: string): boolean {
 }
 
 export default function Settings() {
-  const colors = useThemeColors(THEME_OVERRIDES);
-  const accent = useAccent();
+  const colors = useAppColors();
   const today = useToday();
   const router = useRouter();
   // 규제 지역(EEA/UK)에서만 UMP 가 REQUIRED 를 준다. 그 밖에서는 항상 false 라 버튼이 없다.
@@ -93,17 +90,15 @@ export default function Settings() {
           onChangeText={setTitleDraft}
           accessibilityLabelledBy="settings-goal-title-label"
           colors={colors}
-          compact
         />
         <Text style={[styles.body, { color: colors.subtext }]}>{t('settingsGoalArea')}</Text>
         <Text style={[styles.hint, { color: colors.subtext }]}>{t('settingsGoalAreaHint')}</Text>
-        <AreaPicker value={areaDraft} onChange={setAreaDraft} colors={colors} accent={accent} />
+        <AreaPicker value={areaDraft} onChange={setAreaDraft} colors={colors} />
         {/* 제목/영역만 고치는 것이므로 66일 카운트는 유지된다. */}
         <PressButton
           label={t('settingsGoalSave')}
           onPress={() => updateGoal({ title: titleDraft, area: areaDraft })}
           colors={colors}
-          accent={accent}
           disabled={
             titleDraft.trim().length === 0 ||
             (titleDraft.trim() === goal.title && areaDraft === goal.area)
@@ -131,7 +126,6 @@ export default function Settings() {
           label={t('settingsOneThingSave')}
           onPress={() => updateOneThing(draft)}
           colors={colors}
-          accent={accent}
           disabled={draft.trim().length === 0 || draft.trim() === goal.oneThing}
         />
       </View>
@@ -154,7 +148,6 @@ export default function Settings() {
                 label={t('settingsNotificationOpenSettings')}
                 onPress={() => void Linking.openSettings()}
                 colors={colors}
-                accent={accent}
                 variant="outline"
               />
             ) : null}
@@ -171,7 +164,6 @@ export default function Settings() {
                 setCustomTime(null);
               }}
               colors={colors}
-              accent={accent}
               variant={settings.notificationTime === time ? 'filled' : 'outline'}
               selected={settings.notificationTime === time}
             />
@@ -193,7 +185,6 @@ export default function Settings() {
               setCustomTime(null);
             }}
             colors={colors}
-            accent={accent}
             variant={settings.notificationTime === null ? 'filled' : 'outline'}
             selected={settings.notificationTime === null}
           />
@@ -206,7 +197,6 @@ export default function Settings() {
               label={t('settingsNotificationOpenAppInfo')}
               onPress={() => void Linking.openSettings()}
               colors={colors}
-              accent={accent}
               variant="outline"
             />
           </>
@@ -227,7 +217,6 @@ export default function Settings() {
                 label={t('settingsConfirmCancel')}
                 onPress={() => setConfirming(null)}
                 colors={colors}
-                accent={accent}
                 variant="outline"
                 grow
               />
@@ -235,7 +224,6 @@ export default function Settings() {
                 label={confirming === 'achieved' ? t('settingsAchieved') : t('settingsClose')}
                 onPress={() => finish(confirming)}
                 colors={colors}
-                accent={accent}
                 grow
               />
             </View>
@@ -246,7 +234,6 @@ export default function Settings() {
               label={t('settingsAchieved')}
               onPress={() => setConfirming('achieved')}
               colors={colors}
-              accent={accent}
               variant="outline"
               grow
             />
@@ -254,7 +241,6 @@ export default function Settings() {
               label={t('settingsClose')}
               onPress={() => setConfirming('closed')}
               colors={colors}
-              accent={accent}
               variant="outline"
               grow
             />
@@ -271,7 +257,6 @@ export default function Settings() {
             label={t('settingsAdsPrivacy')}
             onPress={() => void showPrivacyOptions()}
             colors={colors}
-            accent={accent}
             variant="outline"
           />
         ) : null}
@@ -279,7 +264,6 @@ export default function Settings() {
           label={t('settingsPrivacyPolicy')}
           onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
           colors={colors}
-          accent={accent}
           variant="outline"
         />
       </View>

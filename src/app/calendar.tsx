@@ -2,9 +2,7 @@ import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useThemeColors } from '@/kit/theme';
-
-import { THEME_OVERRIDES, useAccent } from '@/lib/branding';
+import { useAppColors } from '@/lib/branding';
 import { formatMonthLabel, shiftMonth } from '@/lib/calendar';
 import { monthOf } from '@/lib/dates';
 import { useHabit } from '@/lib/habitContext';
@@ -16,8 +14,7 @@ import { MonthCalendar } from '@/components/MonthCalendar';
 import { PressButton } from '@/components/PressButton';
 
 export default function Calendar() {
-  const colors = useThemeColors(THEME_OVERRIDES);
-  const accent = useAccent();
+  const colors = useAppColors();
   const today = useToday();
   const { status, goal, records, mark, unmark } = useHabit();
   const [month, setMonth] = useState(() => monthOf(today));
@@ -54,7 +51,6 @@ export default function Calendar() {
             accessibilityLabel={t('calendarPrevMonth')}
             onPress={() => setMonth(shiftMonth(month, -1))}
             colors={colors}
-            accent={accent}
             variant="outline"
             disabled={!canGoBack}
           />
@@ -63,7 +59,6 @@ export default function Calendar() {
             accessibilityLabel={t('calendarNextMonth')}
             onPress={() => setMonth(shiftMonth(month, 1))}
             colors={colors}
-            accent={accent}
             variant="outline"
             disabled={!canGoForward}
           />
@@ -75,7 +70,7 @@ export default function Calendar() {
         records={records}
         today={today}
         colors={colors}
-        accentColor={accent.bg}
+        locale={appLocale}
         onSelectDay={cycle}
       />
 

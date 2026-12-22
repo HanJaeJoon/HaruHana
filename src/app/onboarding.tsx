@@ -2,9 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { useThemeColors, type ThemeColors } from '@/kit/theme';
-
-import { THEME_OVERRIDES, useAccent } from '@/lib/branding';
+import { useAppColors, type AppColors } from '@/lib/branding';
 import { debounce } from '@/lib/debounce';
 import { t } from '@/lib/i18n';
 import {
@@ -48,8 +46,7 @@ function isPreset(time: string): boolean {
  * 단계 이동, 앱 백그라운드 전환, unmount 시점에 flush 해서 마지막 입력이 유실되지 않게 한다.
  */
 export default function Onboarding() {
-  const colors = useThemeColors(THEME_OVERRIDES);
-  const accent = useAccent();
+  const colors = useAppColors();
   const today = useToday();
   const router = useRouter();
   const { startGoal } = useHabit();
@@ -158,7 +155,7 @@ export default function Onboarding() {
       {step === 'area' && (
         <>
           <Block title={t('obAreaTitle')} body={t('obAreaBody')} colors={colors} />
-          <AreaPicker value={area} onChange={setArea} colors={colors} accent={accent} />
+          <AreaPicker value={area} onChange={setArea} colors={colors} />
         </>
       )}
 
@@ -171,6 +168,7 @@ export default function Onboarding() {
             placeholder={t('obGoalPlaceholder')}
             accessibilityLabelledBy="ob-goal-title"
             colors={colors}
+            size="lg"
           />
         </>
       )}
@@ -209,7 +207,6 @@ export default function Onboarding() {
                   setCustomOpen(false);
                 }}
                 colors={colors}
-                accent={accent}
                 variant={!customOpen && notify === time ? 'filled' : 'outline'}
                 selected={!customOpen && notify === time}
               />
@@ -221,7 +218,6 @@ export default function Onboarding() {
                 pickTime(isTimeString(customTime) ? customTime : undefined);
               }}
               colors={colors}
-              accent={accent}
               variant={customOpen ? 'filled' : 'outline'}
               selected={customOpen}
             />
@@ -244,7 +240,6 @@ export default function Onboarding() {
                 setCustomOpen(false);
               }}
               colors={colors}
-              accent={accent}
               variant={notify === null ? 'filled' : 'outline'}
               selected={notify === null}
             />
@@ -258,7 +253,6 @@ export default function Onboarding() {
             label={t('obBack')}
             onPress={() => go(-1)}
             colors={colors}
-            accent={accent}
             variant="outline"
             grow
           />
@@ -271,7 +265,6 @@ export default function Onboarding() {
               go(1);
             }}
             colors={colors}
-            accent={accent}
             variant="outline"
             grow
           />
@@ -281,7 +274,6 @@ export default function Onboarding() {
             label={t('obStart')}
             onPress={start}
             colors={colors}
-            accent={accent}
             disabled={notify === undefined}
             grow
           />
@@ -290,7 +282,6 @@ export default function Onboarding() {
             label={t('obNext')}
             onPress={() => go(1)}
             colors={colors}
-            accent={accent}
             disabled={!canGoOn}
             grow
           />
@@ -308,7 +299,7 @@ function Block({
 }: {
   title: string;
   body: string;
-  colors: ThemeColors;
+  colors: AppColors;
   titleId?: string;
 }) {
   return (

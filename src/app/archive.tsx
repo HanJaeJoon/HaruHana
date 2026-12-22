@@ -1,8 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useThemeColors } from '@/kit/theme';
-
-import { THEME_OVERRIDES } from '@/lib/branding';
+import { useAppColors } from '@/lib/branding';
 import { useHabit } from '@/lib/habitContext';
 import { t } from '@/lib/i18n';
 import { doneCount } from '@/lib/records';
@@ -12,7 +10,7 @@ import { doneCount } from '@/lib/records';
  * 기록(records)까지 저장돼 있으므로 지난 목표 달력은 v2 에서 MonthCalendar 에 넘기면 붙는다.
  */
 export default function Archive() {
-  const colors = useThemeColors(THEME_OVERRIDES);
+  const colors = useAppColors();
   const { archive } = useHabit();
 
   return (

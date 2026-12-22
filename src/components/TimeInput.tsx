@@ -1,18 +1,20 @@
 import { useId, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import type { ThemeColors } from '@/kit/theme';
-
+import type { AppColors } from '@/lib/branding';
 import { t } from '@/lib/i18n';
 import { isTimeString } from '@/lib/model';
 import { formatTimeInput } from '@/lib/timeInput';
+import { spacing, type } from '@/lib/tokens';
+
+import { TextField } from './TextField';
 
 type Props = {
   /** 'HH:mm' 로 가는 중인 입력값. */
   value: string;
   /** formatTimeInput 을 거친 값이 올라온다. */
   onChangeText: (value: string) => void;
-  colors: ThemeColors;
+  colors: AppColors;
   placeholder?: string;
 };
 
@@ -26,34 +28,30 @@ export function TimeInput({ value, onChangeText, colors, placeholder }: Props) {
 
   return (
     <View style={styles.block}>
-      <TextInput
+      <TextField
         value={value}
         onChangeText={(v) => onChangeText(formatTimeInput(v))}
         onFocus={() => setBlurred(false)}
         onBlur={() => setBlurred(true)}
         placeholder={placeholder}
-        placeholderTextColor={colors.subtext}
         keyboardType="number-pad"
         maxLength={5}
         // label 은 Android 에서 입력값 대신 읽힐 수 있어, 아래 안내문을 labelledBy 로 잇는다.
         accessibilityLabelledBy={hintId}
-        style={[
-          styles.input,
-          { color: colors.text, borderColor: colors.border, backgroundColor: colors.card },
-          invalid ? { borderColor: colors.text, borderWidth: 1 } : null,
-        ]}
+        colors={colors}
+        invalid={invalid}
       />
       {invalid ? (
         <Text
           nativeID={hintId}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
-          style={[styles.hint, styles.error, { color: colors.text }]}
+          style={[type.caption, styles.error, { color: colors.text }]}
         >
           {t('timeInvalid')}
         </Text>
       ) : (
-        <Text nativeID={hintId} style={[styles.hint, { color: colors.subtext }]}>
+        <Text nativeID={hintId} style={[type.caption, { color: colors.subtext }]}>
           {t('timeFormatHint')}
         </Text>
       )}
@@ -63,18 +61,7 @@ export function TimeInput({ value, onChangeText, colors, placeholder }: Props) {
 
 const styles = StyleSheet.create({
   block: {
-    gap: 6,
-  },
-  input: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    fontSize: 16,
-    minHeight: 52,
-  },
-  hint: {
-    fontSize: 13,
-    lineHeight: 19,
+    gap: spacing.sm,
   },
   error: {
     fontWeight: '600',

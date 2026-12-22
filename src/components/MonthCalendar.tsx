@@ -1,12 +1,15 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
-import type { ThemeColors } from '@/kit/theme';
-
-import { buildMonthGrid, type Month } from '@/lib/calendar';
+import type { AppColors } from '@/lib/branding';
+import { buildMonthGrid, formatDayLabel, type Month } from '@/lib/calendar';
 import { dayOfMonth } from '@/lib/dates';
 import { t } from '@/lib/i18n';
 import type { DailyRecord } from '@/lib/model';
 import { findRecord, isEditable } from '@/lib/records';
+import { easeOut, motion, spacing, type } from '@/lib/tokens';
+
+import { PressScale } from './PressScale';
 
 const WEEKDAYS = ['wd0', 'wd1', 'wd2', 'wd3', 'wd4', 'wd5', 'wd6'] as const;
 
@@ -15,16 +18,18 @@ type Props = {
   /** 활성 목표를 내부에서 읽지 않는다 - 아카이브 상세에 그대로 재사용하기 위한 제약. */
   records: DailyRecord[];
   today: string;
-  colors: ThemeColors;
-  accentColor: string;
+  colors: AppColors;
+  /** 날짜를 소리 내어 읽을 때의 표기 언어. */
+  locale: string;
   onSelectDay?: (date: string) => void;
 };
 
 /**
- * 월 달력. 해낸 날만 채운 점으로 표시한다.
+ * 월 달력. 해낸 날만 채운 원으로 표시한다.
  * 못 한 날과 미기록은 빈 칸과 같은 시각 무게로 둔다 - 끊김을 강조하지 않는다.
  */
-export function MonthCalendar({ month, records, today, colors, accentColor, onSelectDay }: Props) {
+export function MonthCalendar({ month, records, today, colors, locale, onSelectDay }: Props) {
+  const reduced = useReducedMotion();
   const weeks = buildMonthGrid(month);
 
   return (
@@ -43,37 +48,50 @@ export function MonthCalendar({ month, records, today, colors, accentColor, onSe
             if (!date) return <View key={`${month}-w${index}-e${cellIndex}`} style={styles.cell} />;
 
             const record = findRecord(records, date);
+            const done = record?.done === true;
+            const isToday = date === today;
             const editable = onSelectDay !== undefined && isEditable(date, today);
 
             // 못 한 날은 고칠 수 있는 칸에서만 읽는다 - 지난 날은 화면처럼 미기록과 같은 무게로 둔다.
-            const status = record?.done ? t('done') : record && editable ? t('notDone') : null;
-            const label = status ? `${date}, ${status}` : date;
+            const status = done ? t('done') : record && editable ? t('notDone') : null;
+            const label = [formatDayLabel(date, locale), isToday ? t('navToday') : null, status]
+              .filter((part) => part !== null)
+              .join(', ');
 
             const content = (
-              <>
+              <Animated.View
+                style={[
+                  styles.circle,
+                  // 못 한 날과 미기록은 여기서 갈리지 않는다. 테두리는 오늘과 고칠 수 있는 어제에만 있다.
+                  done
+                    ? null
+                    : isToday
+                      ? [styles.today, { borderColor: colors.text }]
+                      : editable
+                        ? [styles.editable, { borderColor: colors.outline }]
+                        : null,
+                  {
+                    backgroundColor: done ? colors.accent : 'transparent',
+                    transitionProperty: 'backgroundColor',
+                    transitionDuration: reduced ? 0 : motion.fast,
+                    transitionTimingFunction: easeOut,
+                  },
+                ]}
+              >
                 <Text
                   style={[
                     styles.day,
-                    date === today ? styles.today : null,
-                    { color: date === today ? colors.text : colors.subtext },
+                    done ? styles.doneDay : null,
+                    isToday ? (done ? styles.todayDoneDay : styles.todayDay) : null,
+                    { color: done ? colors.onAccent : date > today ? colors.faint : colors.text },
                   ]}
                 >
                   {dayOfMonth(date)}
                 </Text>
-                <View
-                  style={[
-                    styles.dot,
-                    record?.done
-                      ? { backgroundColor: accentColor }
-                      : editable
-                        ? { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth }
-                        : null,
-                  ]}
-                />
-              </>
+              </Animated.View>
             );
 
-            // TouchableOpacity 는 disabled 를 접근성 상태로 내보내 "비활성 버튼"으로 읽히므로 View 를 쓴다.
+            // Pressable 은 disabled 를 접근성 상태로 내보내 "비활성 버튼"으로 읽히므로 View 를 쓴다.
             if (!editable) {
               return (
                 <View key={date} style={styles.cell} accessible accessibilityRole="text" accessibilityLabel={label}>
@@ -83,15 +101,16 @@ export function MonthCalendar({ month, records, today, colors, accentColor, onSe
             }
 
             return (
-              <TouchableOpacity
+              <PressScale
                 key={date}
-                style={styles.cell}
+                style={styles.pressCell}
+                contentStyle={styles.pressContent}
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 onPress={() => onSelectDay(date)}
               >
                 {content}
-              </TouchableOpacity>
+              </PressScale>
             );
           })}
         </View>
@@ -105,30 +124,53 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   header: {
-    marginBottom: 6,
+    marginBottom: spacing.sm,
   },
   weekday: {
+    ...type.label,
+    textTransform: 'none',
     flex: 1,
     textAlign: 'center',
-    fontSize: 11,
   },
   cell: {
     flex: 1,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
-    gap: 4,
   },
-  day: {
-    fontSize: 13,
+  pressCell: {
+    flex: 1,
+  },
+  pressContent: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   today: {
+    borderWidth: 2,
+  },
+  editable: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  day: {
+    ...type.small,
+    fontVariant: ['tabular-nums'],
+  },
+  doneDay: {
+    fontWeight: '600',
+  },
+  todayDay: {
     fontWeight: '700',
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  todayDoneDay: {
+    fontWeight: '800',
   },
 });

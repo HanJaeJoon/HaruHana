@@ -107,6 +107,21 @@ type Strings = {
   settingsAdsSection: string;
   settingsAdsPrivacy: string;
   settingsPrivacyPolicy: string;
+  yesterdayMarkedDone: string;
+  yesterdayMarkedNotDone: string;
+  journeyTarget: string;
+  cumulativeLabel: string;
+  daysUnit: string;
+  obStep: string;
+  obStepA11y: string;
+  obStairSomeday: string;
+  obStairFiveYears: string;
+  obStairYear: string;
+  obStairToday: string;
+  calendarYesterday: string;
+  calendarNoRecord: string;
+  settingsSaved: string;
+  settingsFinishHint: string;
 };
 
 export const translations: Record<AppLocale, Strings> = {
@@ -210,6 +225,21 @@ export const translations: Record<AppLocale, Strings> = {
     settingsAdsSection: '개인정보',
     settingsAdsPrivacy: '광고 개인 설정',
     settingsPrivacyPolicy: '개인정보처리방침',
+    yesterdayMarkedDone: '어제 해냈다고 기록했어요',
+    yesterdayMarkedNotDone: '어제는 못 했다고 기록했어요',
+    journeyTarget: '/ %{target}일',
+    cumulativeLabel: '누적',
+    daysUnit: '일',
+    obStep: '%{current} / %{total}',
+    obStepA11y: '%{total}단계 중 %{current}단계',
+    obStairSomeday: '언젠가',
+    obStairFiveYears: '5년 안에',
+    obStairYear: '올해',
+    obStairToday: '오늘',
+    calendarYesterday: '어제',
+    calendarNoRecord: '기록 없음',
+    settingsSaved: '저장했어요',
+    settingsFinishHint: '목표를 마치면 기록과 함께 지난 목표로 넘어가고, 새 목표를 정하게 됩니다.',
   },
   en: {
     tagline: 'One goal this year. One thing today.',
@@ -311,5 +341,20 @@ export const translations: Record<AppLocale, Strings> = {
     settingsAdsSection: 'Privacy',
     settingsAdsPrivacy: 'Ad privacy settings',
     settingsPrivacyPolicy: 'Privacy policy',
+    yesterdayMarkedDone: 'Marked yesterday as done',
+    yesterdayMarkedNotDone: 'Marked yesterday as not done',
+    journeyTarget: '/ %{target} days',
+    cumulativeLabel: 'Total',
+    daysUnit: 'days',
+    obStep: '%{current} / %{total}',
+    obStepA11y: 'Step %{current} of %{total}',
+    obStairSomeday: 'Someday',
+    obStairFiveYears: 'In five years',
+    obStairYear: 'This year',
+    obStairToday: 'Today',
+    calendarYesterday: 'Yesterday',
+    calendarNoRecord: 'No record',
+    settingsSaved: 'Saved',
+    settingsFinishHint: 'Finishing moves this goal to past goals with its record, and you will set a new one.',
   },
 };

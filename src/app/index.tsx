@@ -1,9 +1,7 @@
 import { Redirect } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useThemeColors } from '@/kit/theme';
-
-import { THEME_OVERRIDES, useAccent } from '@/lib/branding';
+import { useAppColors } from '@/lib/branding';
 import { shiftDays } from '@/lib/dates';
 import { t } from '@/lib/i18n';
 import { findRecord, journeyProgress, monthDensity } from '@/lib/records';
@@ -15,8 +13,7 @@ import { JourneyBar } from '@/components/JourneyBar';
 import { PressButton } from '@/components/PressButton';
 
 export default function Today() {
-  const colors = useThemeColors(THEME_OVERRIDES);
-  const accent = useAccent();
+  const colors = useAppColors();
   const today = useToday();
   const { status, goal, records, settings, reminderStatus, mark, unmark, markCelebrated } = useHabit();
 
@@ -47,7 +44,7 @@ export default function Today() {
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.text }]}>
           <Text style={[styles.celebrationTitle, { color: colors.text }]}>{t('celebrationTitle')}</Text>
           <Text style={[styles.body, { color: colors.subtext }]}>{t('celebrationBody')}</Text>
-          <PressButton label={t('celebrationClose')} onPress={markCelebrated} colors={colors} accent={accent} />
+          <PressButton label={t('celebrationClose')} onPress={markCelebrated} colors={colors} />
         </View>
       )}
 
@@ -59,7 +56,6 @@ export default function Today() {
             onMark={(done) => mark(yesterday, done)}
             onUndo={() => unmark(yesterday)}
             colors={colors}
-            accent={accent}
             doneText={t('markedDone')}
             notDoneText={t('markedNotDone')}
           />
@@ -92,7 +88,6 @@ export default function Today() {
           onMark={(done) => mark(today, done)}
           onUndo={() => unmark(today)}
           colors={colors}
-          accent={accent}
           doneText={t('markedDone')}
           notDoneText={t('markedNotDone')}
         />
@@ -104,7 +99,6 @@ export default function Today() {
           target={progress.target}
           reached={progress.reached}
           colors={colors}
-          accentColor={accent.bg}
         />
         <Text style={[styles.density, { color: colors.subtext }]}>
           {t('monthDensity', { done: density.done, total: density.total })}

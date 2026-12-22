@@ -5,12 +5,11 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import AdBanner from '@/kit/ads/AdBanner';
 import { ensureAdsConsent, shouldRequestAds, useAdsConsentResult } from '@/kit/ads/consent';
-import { useThemeColors, type ThemeColors } from '@/kit/theme';
-
-import { BRANDING, THEME_OVERRIDES, useAccent } from '@/lib/branding';
+import { BRANDING, useAppColors, type AppColors } from '@/lib/branding';
 import { HabitProvider } from '@/lib/habitContext';
 import { t } from '@/lib/i18n';
 import { isTabActive, shouldShowTabs } from '@/lib/nav';
+import { radius, spacing, type } from '@/lib/tokens';
 
 import { TabIcon, type TabIconName } from '@/components/TabIcon';
 
@@ -43,7 +42,7 @@ export default function RootLayout() {
  * 제스처 바에 깔린다.
  */
 function Shell() {
-  const colors = useThemeColors(THEME_OVERRIDES);
+  const colors = useAppColors();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const showNav = shouldShowTabs(pathname);
@@ -57,7 +56,13 @@ function Shell() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'none',
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
       {showNav && <BottomNav pathname={pathname} colors={colors} />}
       {/*
         광고 크리에이티브의 색은 통제할 수 없다. 경계선과 배경으로 무채색 본문과
@@ -80,17 +85,15 @@ function Shell() {
   );
 }
 
-/** 하단 탭 바. 아이콘 + 짧은 라벨, 활성은 accent 색으로만 구분한다. */
-function BottomNav({ pathname, colors }: { pathname: string; colors: ThemeColors }) {
-  const accent = useAccent();
+/** 하단 탭 바. 아이콘 + 짧은 라벨, 활성은 아이콘 뒤 알약과 라벨 굵기로 구분한다. */
+function BottomNav({ pathname, colors }: { pathname: string; colors: AppColors }) {
   const router = useRouter();
 
   return (
-    <View style={[styles.nav, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
+    <View style={[styles.nav, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
       {TABS.map((tab) => {
         const active = isTabActive(pathname, tab.href);
         const label = t(tab.labelKey);
-        const tint = active ? accent.bg : colors.subtext;
         return (
           <Pressable
             key={tab.href}
@@ -100,10 +103,16 @@ function BottomNav({ pathname, colors }: { pathname: string; colors: ThemeColors
             accessibilityState={{ selected: active }}
             accessibilityLabel={label}
           >
-            <TabIcon name={tab.icon} color={tint} />
+            <View style={[styles.navPill, active ? { backgroundColor: colors.buttonBg } : null]}>
+              <TabIcon name={tab.icon} color={active ? colors.accent : colors.subtext} />
+            </View>
             {/* 탭 폭이 고정이라 시스템 글꼴을 크게 키우면 한 줄 라벨이 잘린다. */}
             <Text
-              style={[styles.navLabel, { color: tint }, active ? styles.navLabelActive : null]}
+              style={[
+                styles.navLabel,
+                { color: active ? colors.text : colors.subtext },
+                active ? styles.navLabelActive : null,
+              ]}
               numberOfLines={1}
               maxFontSizeMultiplier={1.3}
             >
@@ -129,14 +138,24 @@ const styles = StyleSheet.create({
   navItem: {
     flex: 1,
     // 터치 영역 48dp 이상.
-    minHeight: 56,
+    minHeight: 64,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 6,
-    gap: 4,
+    gap: spacing.xs,
+  },
+  navPill: {
+    width: 56,
+    height: 32,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   navLabel: {
-    fontSize: 11,
+    ...type.label,
+    // 탭 라벨은 문장처럼 읽는 이름이라 대문자로 바꾸지 않는다.
+    textTransform: 'none',
+    letterSpacing: 0,
     textAlign: 'center',
   },
   navLabelActive: {
