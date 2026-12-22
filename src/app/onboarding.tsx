@@ -22,6 +22,7 @@ import { useToday } from '@/lib/useToday';
 import { AreaPicker } from '@/components/AreaPicker';
 import { GoalTitleInput } from '@/components/GoalTitleInput';
 import { PressButton } from '@/components/PressButton';
+import { TimeInput } from '@/components/TimeInput';
 
 const PRESET_TIMES = ['07:00', '08:00', '09:00'] as const;
 
@@ -225,16 +226,15 @@ export default function Onboarding() {
               selected={customOpen}
             />
             {customOpen && (
-              <TextInput
+              <TimeInput
                 value={customTime}
                 onChangeText={(value) => {
                   setCustomTime(value);
                   // 형식이 맞을 때만 선택으로 인정한다. 그 전에는 시작 버튼이 잠긴 채다.
                   pickTime(isTimeString(value) ? value : undefined);
                 }}
-                placeholder="07:30"
-                placeholderTextColor={colors.faint}
-                style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
+                placeholder="--:--"
+                colors={colors}
               />
             )}
             <PressButton

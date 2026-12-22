@@ -15,6 +15,7 @@ import { useToday } from '@/lib/useToday';
 import { AreaPicker } from '@/components/AreaPicker';
 import { GoalTitleInput } from '@/components/GoalTitleInput';
 import { PressButton } from '@/components/PressButton';
+import { TimeInput } from '@/components/TimeInput';
 
 const PRIVACY_POLICY_URL = 'https://whochoolab.github.io/haruhana-privacy/';
 
@@ -164,14 +165,18 @@ export default function Settings() {
             <PressButton
               key={time}
               label={time}
-              onPress={() => setNotificationTime(time)}
+              onPress={() => {
+                setNotificationTime(time);
+                // 틀린 직접 입력값과 오류 문구가 남지 않게 칸을 저장값으로 되돌린다.
+                setCustomTime(null);
+              }}
               colors={colors}
               accent={accent}
               variant={settings.notificationTime === time ? 'filled' : 'outline'}
               selected={settings.notificationTime === time}
             />
           ))}
-          <TextInput
+          <TimeInput
             value={customTime ?? savedCustom}
             onChangeText={(value) => {
               setCustomTime(value);
@@ -179,12 +184,14 @@ export default function Settings() {
               if (isTimeString(value) && value !== settings.notificationTime) setNotificationTime(value);
             }}
             placeholder={t('obNotifyCustom')}
-            placeholderTextColor={colors.faint}
-            style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
+            colors={colors}
           />
           <PressButton
             label={t('settingsNotificationOff')}
-            onPress={() => setNotificationTime(null)}
+            onPress={() => {
+              setNotificationTime(null);
+              setCustomTime(null);
+            }}
             colors={colors}
             accent={accent}
             variant={settings.notificationTime === null ? 'filled' : 'outline'}

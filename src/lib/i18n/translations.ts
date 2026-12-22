@@ -41,6 +41,8 @@ type Strings = {
   obNotifyBody: string;
   obNotifyCustom: string;
   obNotifyOff: string;
+  timeFormatHint: string;
+  timeInvalid: string;
   obNext: string;
   obBack: string;
   obSkip: string;
@@ -138,6 +140,8 @@ export const translations: Record<AppLocale, Strings> = {
     obNotifyBody: '의지력이 남아 있는 시간이 좋습니다. 하나를 골라야 시작할 수 있고, 나중에 설정에서 바꾸거나 끌 수 있습니다.',
     obNotifyCustom: '직접 입력',
     obNotifyOff: '알림 없이 쓰기',
+    timeFormatHint: '24시간 형식으로 숫자 네 자리를 입력하세요. 예: 0730',
+    timeInvalid: '시각을 다시 확인해 주세요. 00:00부터 23:59까지 쓸 수 있어요.',
     obNext: '다음',
     obBack: '이전',
     obSkip: '건너뛰기',
@@ -233,6 +237,8 @@ export const translations: Record<AppLocale, Strings> = {
     obNotifyBody: 'Pick a time while your willpower is still full. You have to choose one to start, and you can change or turn it off later.',
     obNotifyCustom: 'Enter a time',
     obNotifyOff: 'Start without reminders',
+    timeFormatHint: 'Enter four digits in 24-hour time. e.g. 0730',
+    timeInvalid: 'Check the time. Use 00:00 to 23:59.',
     obNext: 'Next',
     obBack: 'Back',
     obSkip: 'Skip',
