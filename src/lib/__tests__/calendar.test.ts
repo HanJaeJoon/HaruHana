@@ -1,3 +1,5 @@
+import { createI18n } from '@/kit/i18n';
+
 import {
   buildMonthGrid,
   formatDayLabel,
@@ -7,6 +9,7 @@ import {
   shiftMonth,
 } from '../calendar';
 import { dayOfMonth, monthOf } from '../dates';
+import { translations } from '../i18n/translations';
 
 describe('monthLength', () => {
   it('달의 길이를 센다', () => {
@@ -98,4 +101,12 @@ describe('buildMonthGrid', () => {
     expect(dates).toHaveLength(28);
     expect(dates[0]).toBe('2026-02-01');
   });
+});
+
+it('해낸 일수 문구는 영어에서 1일만 단수로 쓰고 한국어는 그대로다', () => {
+  const en = createI18n({ translations, supportedLocales: ['en'], fallbackLocale: 'en' });
+  const ko = createI18n({ translations, supportedLocales: ['ko'], fallbackLocale: 'ko' });
+  expect(en.t('archiveDays', { days: 1, count: 1 })).toBe('1 day done');
+  expect(en.t('archiveDays', { days: 2, count: 2 })).toBe('2 days done');
+  expect(ko.t('archiveDays', { days: 1, count: 1 })).toBe('1일 해냄');
 });

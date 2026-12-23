@@ -67,7 +67,7 @@ type Strings = {
   archiveEmptyHint: string;
   archiveAchieved: string;
   archiveClosed: string;
-  archiveDays: string;
+  archiveDays: string | { one: string; other: string };
   archivePeriod: string;
   settingsTitle: string;
   settingsOneThing: string;
@@ -293,7 +293,7 @@ export const translations: Record<AppLocale, Strings> = {
     archiveEmptyHint: 'When you finish a goal in Settings, it stays here with its record.',
     archiveAchieved: 'Achieved',
     archiveClosed: 'Closed',
-    archiveDays: '%{days} days done',
+    archiveDays: { one: '%{days} day done', other: '%{days} days done' },
     archivePeriod: '%{from} - %{to}',
     settingsTitle: 'Settings',
     settingsOneThing: 'Your one thing',

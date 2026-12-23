@@ -58,7 +58,7 @@ export default function Archive() {
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
             <View style={styles.cardFooter}>
               <Text style={[styles.days, { color: colors.text }]}>
-                {t('archiveDays', { days: doneCount(entry.records) })}
+                {t('archiveDays', { days: doneCount(entry.records), count: doneCount(entry.records) })}
               </Text>
               <Text style={[styles.period, { color: colors.subtext }]}>
                 {t('archivePeriod', { from: entry.goal.createdAt, to: entry.closedAt })}

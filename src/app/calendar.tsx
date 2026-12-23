@@ -60,7 +60,7 @@ export default function Calendar() {
           {/* "0일 해냄"은 못 한 것을 강조하는 말로 읽혀 그리지 않는다. */}
           {monthDone > 0 && (
             <Text style={[styles.monthDone, { color: colors.subtext }]}>
-              {t('archiveDays', { days: monthDone })}
+              {t('archiveDays', { days: monthDone, count: monthDone })}
             </Text>
           )}
         </View>
