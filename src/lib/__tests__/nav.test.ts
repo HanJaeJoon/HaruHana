@@ -1,4 +1,4 @@
-import { isTabActive, shouldShowTabs } from '../nav';
+import { isTabActive, shouldShowTabs, tabNavAction } from '../nav';
 
 describe('isTabActive', () => {
   it('같은 경로면 활성이다', () => {
@@ -15,6 +15,27 @@ describe('isTabActive', () => {
     expect(isTabActive('/calendar/', '/calendar')).toBe(true);
     expect(isTabActive('/archive?from=today', '/archive')).toBe(true);
     expect(isTabActive('', '/')).toBe(true);
+  });
+});
+
+describe('tabNavAction', () => {
+  it('지금 탭을 다시 누르면 움직이지 않는다', () => {
+    expect(tabNavAction('/', '/')).toBe('none');
+    expect(tabNavAction('/calendar/', '/calendar')).toBe('none');
+  });
+
+  it('오늘로 갈 때는 위에 쌓인 화면을 걷어낸다', () => {
+    expect(tabNavAction('/settings', '/')).toBe('dismissTo');
+  });
+
+  it('오늘에서 나갈 때만 쌓는다', () => {
+    expect(tabNavAction('/', '/calendar')).toBe('push');
+    expect(tabNavAction('', '/calendar')).toBe('push');
+  });
+
+  it('다른 탭끼리는 바꿔 끼운다', () => {
+    expect(tabNavAction('/calendar', '/archive')).toBe('replace');
+    expect(tabNavAction('/archive?from=today', '/settings')).toBe('replace');
   });
 });
 

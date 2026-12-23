@@ -50,7 +50,8 @@ export function monthDensity(records: DailyRecord[], today: string): MonthDensit
   return { done, total: dayOfMonth(today) };
 }
 
-/** 기록/수정이 열려 있는 범위는 오늘과 어제뿐이다. */
-export function isEditable(date: string, today: string): boolean {
+/** 기록/수정이 열려 있는 범위는 오늘과 어제뿐이다. from(목표 시작일)을 주면 그보다 앞은 잠근다. */
+export function isEditable(date: string, today: string, from?: string): boolean {
+  if (from !== undefined && date < from) return false;
   return date === today || date === shiftDays(today, -1);
 }

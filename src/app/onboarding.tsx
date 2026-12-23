@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { BRANDING, useAppColors, type AppColors } from '@/lib/branding';
@@ -17,7 +17,7 @@ import {
 import { useHabit } from '@/lib/habitContext';
 import { requestReminderPermission } from '@/lib/notifications';
 import { onboardingDraftStore } from '@/lib/store';
-import { radius, spacing, type } from '@/lib/tokens';
+import { motion, radius, spacing, type } from '@/lib/tokens';
 import { useToday } from '@/lib/useToday';
 
 import { AreaPicker } from '@/components/AreaPicker';
@@ -33,6 +33,14 @@ const PRESET_TIMES = ['07:00', '08:00', '09:00'] as const;
 const DRAFT_SAVE_DELAY_MS = 300;
 
 const ORDER: readonly OnboardingStep[] = ONBOARDING_STEPS;
+
+const TITLE_KEY = {
+  stairs: 'obStairsTitle',
+  area: 'obAreaTitle',
+  goal: 'obGoalTitle',
+  oneThing: 'obOneThingTitle',
+  notify: 'obNotifyTitle',
+} as const satisfies Record<OnboardingStep, string>;
 
 function isPreset(time: string): boolean {
   return (PRESET_TIMES as readonly string[]).includes(time);
@@ -69,6 +77,7 @@ export default function Onboarding() {
   const [starting, setStarting] = useState(false);
   // 권한은 시각을 처음 고르는 순간 한 번만 묻는다. 시각을 바꿀 때마다 다이얼로그를 띄우지 않는다.
   const permissionAsked = useRef(false);
+  const scrollRef = useRef<ScrollView>(null);
 
   const pickTime = (time: string | undefined) => {
     setNotify(time);
@@ -128,9 +137,20 @@ export default function Onboarding() {
     return () => subscription.remove();
   }, []);
 
+  // 긴 단계에서 내려가 있던 스크롤 위치가 다음 단계에 남지 않게 한다.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
+
   const go = (delta: number) => {
-    const next = ORDER[ORDER.indexOf(step) + delta];
-    if (next) setStep(next);
+    const index = ORDER.indexOf(step) + delta;
+    const next = ORDER[index];
+    if (!next) return;
+    setStep(next);
+    // 스크린 리더 포커스는 아래 버튼에 남으므로 바뀐 단계를 따로 알린다.
+    // 첫 진입과 초안 복원은 여기를 지나지 않아 낭독하지 않는다.
+    const position = t('obStepA11y', { current: index + 1, total: ORDER.length });
+    AccessibilityInfo.announceForAccessibility(`${position}, ${t(TITLE_KEY[next])}`);
   };
 
   const start = async () => {
@@ -139,200 +159,197 @@ export default function Onboarding() {
     saveDraftRef.current.cancel();
     await onboardingDraftStore.remove();
     await startGoal({ title, oneThing, area, notificationTime: notify ?? null }, today);
-    router.replace('/');
+    // 설정에서 들어온 [오늘, 온보딩]에서는 아래의 오늘로 돌아가고, 첫 실행이면 이 화면을 바꿔 끼운다.
+    router.dismissTo('/');
   };
 
   const canGoOn =
     step === 'goal' ? title.trim().length > 0 : step === 'oneThing' ? oneThing.trim().length > 0 : true;
+
+  // 키보드의 다음 키. 내용이 없으면 [다음] 버튼과 마찬가지로 넘어가지 않는다.
+  const submit = () => {
+    if (canGoOn) go(1);
+  };
 
   if (!restored) {
     return <View style={[styles.screen, { backgroundColor: colors.background }]} />;
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
-      <StepProgress current={ORDER.indexOf(step) + 1} total={ORDER.length} colors={colors} />
-
-      <Animated.View
-        key={step}
-        entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}
-        style={styles.step}
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScrollView
+        ref={scrollRef}
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
       >
-        {step === 'stairs' && (
-          <>
-            <View style={styles.brand}>
-              <Text style={[type.label, { color: colors.subtext }]}>{BRANDING.appName}</Text>
-              <Text style={[type.subtitle, { color: colors.text }]}>{t('tagline')}</Text>
-            </View>
-            <Block title={t('obStairsTitle')} body={t('obStairsBody')} colors={colors} />
-            <Stairs colors={colors} />
-          </>
-        )}
+        <StepProgress current={ORDER.indexOf(step) + 1} total={ORDER.length} colors={colors} />
 
-        {step === 'area' && (
-          <>
-            <Block title={t('obAreaTitle')} body={t('obAreaBody')} colors={colors} />
-            <AreaPicker value={area} onChange={setArea} colors={colors} />
-          </>
-        )}
-
-        {step === 'goal' && (
-          <>
-            <Block title={t('obGoalTitle')} body={t('obGoalBody')} colors={colors} titleId="ob-goal-title" />
-            <View style={styles.field}>
-              <GoalTitleInput
-                value={title}
-                onChangeText={setTitle}
-                placeholder={t('obGoalPlaceholder')}
-                accessibilityLabelledBy="ob-goal-title"
-                colors={colors}
-                size="lg"
-              />
-              <Text style={[type.caption, styles.count, { color: colors.subtext }]}>
-                {`${title.length}/${GOAL_TITLE_MAX_LENGTH}`}
-              </Text>
-            </View>
-          </>
-        )}
-
-        {step === 'oneThing' && (
-          <>
-            <Card colors={colors} variant="muted" style={styles.context}>
-              <Text style={[type.label, { color: colors.subtext }]}>{t('goalLabel')}</Text>
-              <Text style={[type.bodyStrong, { color: colors.text }]}>{title}</Text>
-            </Card>
-            <Block
-              title={t('obOneThingTitle')}
-              body={t('obOneThingBody')}
-              colors={colors}
-              titleId="ob-one-thing-title"
-            />
-            <View style={styles.field}>
-              <TextField
-                value={oneThing}
-                onChangeText={setOneThing}
-                placeholder={t('obOneThingPlaceholder')}
-                accessibilityLabelledBy="ob-one-thing-title"
-                colors={colors}
-                size="lg"
-                multiline
-              />
-              <Text style={[type.caption, { color: colors.subtext }]}>{t('obOneThingHint')}</Text>
-            </View>
-          </>
-        )}
-
-        {step === 'notify' && (
-          <>
-            <Block title={t('obNotifyTitle')} body={t('obNotifyBody')} colors={colors} />
-            <View style={styles.list}>
-              <View style={styles.presets}>
-                {PRESET_TIMES.map((time) => (
-                  <View key={time} style={styles.preset}>
-                    <PressButton
-                      label={time}
-                      onPress={() => {
-                        pickTime(time);
-                        setCustomOpen(false);
-                      }}
-                      colors={colors}
-                      size="lg"
-                      variant={!customOpen && notify === time ? 'filled' : 'outline'}
-                      selected={!customOpen && notify === time}
-                    />
-                  </View>
-                ))}
+        <Animated.View
+          key={step}
+          entering={FadeIn.duration(motion.base).reduceMotion(ReduceMotion.System)}
+          style={styles.step}
+        >
+          {step === 'stairs' && (
+            <>
+              <View style={styles.brand}>
+                <Text style={[type.label, styles.appName, { color: colors.subtext }]}>{BRANDING.appName}</Text>
+                <Text style={[type.subtitle, { color: colors.text }]}>{t('tagline')}</Text>
               </View>
-              <PressButton
-                label={t('obNotifyCustom')}
-                onPress={() => {
-                  setCustomOpen(true);
-                  pickTime(isTimeString(customTime) ? customTime : undefined);
-                }}
-                colors={colors}
-                size="lg"
-                variant={customOpen ? 'filled' : 'outline'}
-                selected={customOpen}
-              />
-              {customOpen && (
-                <TimeInput
-                  value={customTime}
-                  onChangeText={(value) => {
-                    setCustomTime(value);
-                    // 형식이 맞을 때만 선택으로 인정한다. 그 전에는 시작 버튼이 잠긴 채다.
-                    pickTime(isTimeString(value) ? value : undefined);
-                  }}
-                  placeholder="--:--"
-                  colors={colors}
-                />
-              )}
-              <PressButton
-                label={t('obNotifyOff')}
-                onPress={() => {
-                  setNotify(null);
-                  setCustomOpen(false);
-                }}
-                colors={colors}
-                size="lg"
-                variant={notify === null ? 'filled' : 'outline'}
-                selected={notify === null}
-              />
-            </View>
-          </>
-        )}
-      </Animated.View>
+              <Block title={t(TITLE_KEY.stairs)} body={t('obStairsBody')} colors={colors} />
+              <Stairs colors={colors} />
+            </>
+          )}
 
-      <View style={styles.list}>
-        {/* 이전/다음과 한 줄에 두면 360dp 폭에서 라벨이 두 줄로 꺾인다. */}
-        {step === 'area' && (
+          {step === 'area' && (
+            <>
+              <Block title={t(TITLE_KEY.area)} body={t('obAreaBody')} colors={colors} />
+              <AreaPicker value={area} onChange={setArea} colors={colors} />
+            </>
+          )}
+
+          {step === 'goal' && (
+            <>
+              <Block title={t(TITLE_KEY.goal)} body={t('obGoalBody')} colors={colors} titleId="ob-goal-title" />
+              <View style={styles.field}>
+                <GoalTitleInput
+                  value={title}
+                  onChangeText={setTitle}
+                  placeholder={t('obGoalPlaceholder')}
+                  accessibilityLabelledBy="ob-goal-title"
+                  // multiline 이라 이것이 없으면 다음 키가 줄바꿈이 된다.
+                  submitBehavior="blurAndSubmit"
+                  returnKeyType="next"
+                  onSubmitEditing={submit}
+                  colors={colors}
+                  size="lg"
+                />
+                <Text style={[type.caption, styles.count, { color: colors.subtext }]}>
+                  {`${title.length}/${GOAL_TITLE_MAX_LENGTH}`}
+                </Text>
+              </View>
+            </>
+          )}
+
+          {step === 'oneThing' && (
+            <>
+              <Card colors={colors} variant="muted" style={styles.context}>
+                <Text style={[type.label, { color: colors.subtext }]}>{t('goalLabel')}</Text>
+                <Text style={[type.bodyStrong, { color: colors.text }]}>{title}</Text>
+              </Card>
+              <Block
+                title={t(TITLE_KEY.oneThing)}
+                body={t('obOneThingBody')}
+                colors={colors}
+                titleId="ob-one-thing-title"
+              />
+              <View style={styles.field}>
+                <TextField
+                  value={oneThing}
+                  onChangeText={setOneThing}
+                  placeholder={t('obOneThingPlaceholder')}
+                  accessibilityLabelledBy="ob-one-thing-title"
+                  submitBehavior="blurAndSubmit"
+                  returnKeyType="next"
+                  onSubmitEditing={submit}
+                  colors={colors}
+                  size="lg"
+                  multiline
+                />
+                <Text style={[type.caption, { color: colors.subtext }]}>{t('obOneThingHint')}</Text>
+              </View>
+            </>
+          )}
+
+          {step === 'notify' && (
+            <>
+              <Block title={t(TITLE_KEY.notify)} body={t('obNotifyBody')} colors={colors} />
+              <View style={styles.list}>
+                <View style={styles.presets}>
+                  {PRESET_TIMES.map((time) => (
+                    <View key={time} style={styles.preset}>
+                      <PressButton
+                        label={time}
+                        onPress={() => {
+                          pickTime(time);
+                          setCustomOpen(false);
+                        }}
+                        colors={colors}
+                        variant={!customOpen && notify === time ? 'filled' : 'outline'}
+                        selected={!customOpen && notify === time}
+                      />
+                    </View>
+                  ))}
+                </View>
+                <PressButton
+                  label={t('obNotifyCustom')}
+                  onPress={() => {
+                    setCustomOpen(true);
+                    pickTime(isTimeString(customTime) ? customTime : undefined);
+                  }}
+                  colors={colors}
+                  variant={customOpen ? 'filled' : 'outline'}
+                  selected={customOpen}
+                />
+                {customOpen && (
+                  <TimeInput
+                    value={customTime}
+                    onChangeText={(value) => {
+                      setCustomTime(value);
+                      // 형식이 맞을 때만 선택으로 인정한다. 그 전에는 시작 버튼이 잠긴 채다.
+                      pickTime(isTimeString(value) ? value : undefined);
+                    }}
+                    placeholder="--:--"
+                    colors={colors}
+                  />
+                )}
+                <PressButton
+                  label={t('obNotifyOff')}
+                  onPress={() => {
+                    setNotify(null);
+                    setCustomOpen(false);
+                  }}
+                  colors={colors}
+                  variant={notify === null ? 'filled' : 'outline'}
+                  selected={notify === null}
+                />
+              </View>
+            </>
+          )}
+        </Animated.View>
+      </ScrollView>
+
+      <View style={[styles.nav, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
+        {step !== 'stairs' && (
           <PressButton
-            label={t('obSkip')}
-            onPress={() => {
-              setArea(undefined);
-              go(1);
-            }}
+            label={t('obBack')}
+            onPress={() => go(-1)}
             colors={colors}
             variant="outline"
             size="lg"
           />
         )}
-        <View style={styles.nav}>
-          {step !== 'stairs' && (
-            <PressButton
-              label={t('obBack')}
-              onPress={() => go(-1)}
-              colors={colors}
-              variant="outline"
-              size="lg"
-              grow
-            />
-          )}
-          {step === 'notify' ? (
-            <PressButton
-              label={t('obStart')}
-              onPress={start}
-              colors={colors}
-              disabled={notify === undefined}
-              size="lg"
-              grow={2}
-            />
-          ) : (
-            <PressButton
-              label={t('obNext')}
-              onPress={() => go(1)}
-              colors={colors}
-              disabled={!canGoOn}
-              size="lg"
-              grow={2}
-            />
-          )}
-        </View>
+        {step === 'notify' ? (
+          <PressButton
+            label={t('obStart')}
+            onPress={start}
+            colors={colors}
+            disabled={notify === undefined}
+            size="lg"
+            grow
+          />
+        ) : (
+          <PressButton
+            label={t(step === 'area' && area === undefined ? 'obSkip' : 'obNext')}
+            onPress={() => go(1)}
+            colors={colors}
+            disabled={!canGoOn}
+            size="lg"
+            grow
+          />
+        )}
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -426,6 +443,10 @@ const styles = StyleSheet.create({
   brand: {
     gap: spacing.xs,
   },
+  appName: {
+    // 라벨의 대문자 변환을 끈다. 앱 이름은 표기 그대로 보인다.
+    textTransform: 'none',
+  },
   block: {
     gap: spacing.md,
   },
@@ -439,7 +460,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderWidth: 1,
-    borderRadius: radius.full,
+    // 버튼과 같은 알약이면 눌리는 것처럼 보인다.
+    borderRadius: radius.sm,
+    borderCurve: 'continuous',
   },
   field: {
     gap: spacing.sm,
@@ -471,5 +494,8 @@ const styles = StyleSheet.create({
   nav: {
     flexDirection: 'row',
     gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

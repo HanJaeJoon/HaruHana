@@ -1,4 +1,5 @@
 import { Redirect } from 'expo-router';
+import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppColors } from '@/lib/branding';
@@ -19,6 +20,8 @@ export default function Today() {
   const colors = useAppColors();
   const today = useToday();
   const { status, goal, records, settings, reminderStatus, mark, unmark, markCelebrated } = useHabit();
+  // 이 화면에서 답한 어제의 날짜. 저장하지 않으며, 날짜가 바뀌면 비교가 어긋나 저절로 버려진다.
+  const [answeredDate, setAnsweredDate] = useState<string | null>(null);
 
   if (status === 'loading') {
     return <View style={[styles.screen, { backgroundColor: colors.background }]} />;
@@ -30,8 +33,9 @@ export default function Today() {
   const yesterday = shiftDays(today, -1);
   const todayRecord = findRecord(records, today);
   const doneToday = todayRecord?.done === true;
-  // 목표를 만들기 전날은 물을 것이 없다.
-  const askYesterday = !findRecord(records, yesterday) && goal.createdAt <= yesterday;
+  const yesterdayRecord = findRecord(records, yesterday);
+  // 목표를 만들기 전날은 물을 것이 없다. 방금 답한 카드는 되돌릴 수 있게 남긴다.
+  const showYesterday = goal.createdAt <= yesterday && (!yesterdayRecord || answeredDate === yesterday);
   const progress = journeyProgress(records);
   const density = monthDensity(records, today);
   const celebrate = progress.reached && !settings.celebrated66;
@@ -56,16 +60,25 @@ export default function Today() {
         </Card>
       )}
 
-      {askYesterday && (
+      {showYesterday && (
         <Card colors={colors} variant="muted" style={styles.yesterday}>
-          <Text style={[type.bodyStrong, { color: colors.text }]}>{t('yesterdayQuestion')}</Text>
+          {!yesterdayRecord && (
+            <Text style={[type.bodyStrong, { color: colors.text }]}>{t('yesterdayQuestion')}</Text>
+          )}
           <DayCheck
-            record={undefined}
-            onMark={(done) => mark(yesterday, done)}
-            onUndo={() => unmark(yesterday)}
+            record={yesterdayRecord}
+            onMark={(done) => {
+              setAnsweredDate(yesterday);
+              mark(yesterday, done);
+            }}
+            onUndo={() => {
+              setAnsweredDate(null);
+              unmark(yesterday);
+            }}
             colors={colors}
             doneText={t('yesterdayMarkedDone')}
             notDoneText={t('yesterdayMarkedNotDone')}
+            dayName={t('calendarYesterday')}
             size="md"
           />
         </Card>
@@ -75,7 +88,12 @@ export default function Today() {
         <View style={styles.goalMeta}>
           <Text style={[type.label, { color: colors.subtext }]}>{t('goalLabel')}</Text>
           {goal.area && (
-            <Text style={[type.label, { color: colors.subtext }]}>{t(`area_${goal.area}`)}</Text>
+            <Text
+              accessibilityLabel={`${t('settingsGoalArea')}: ${t(`area_${goal.area}`)}`}
+              style={[type.label, { color: colors.subtext }]}
+            >
+              {t(`area_${goal.area}`)}
+            </Text>
           )}
         </View>
         <Text accessibilityRole="header" style={[type.subtitle, { color: colors.text }]}>

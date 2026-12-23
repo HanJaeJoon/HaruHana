@@ -113,6 +113,12 @@ describe('isEditable', () => {
   it('월 경계에서도 어제를 정확히 본다', () => {
     expect(isEditable('2026-07-31', '2026-08-01')).toBe(true);
   });
+
+  it('목표 시작일보다 앞은 어제라도 잠긴다', () => {
+    expect(isEditable('2026-08-19', '2026-08-20', '2026-08-20')).toBe(false);
+    expect(isEditable('2026-08-20', '2026-08-20', '2026-08-20')).toBe(true);
+    expect(isEditable('2026-08-19', '2026-08-20', '2026-08-19')).toBe(true);
+  });
 });
 
 // 1월 1일부터 i 일 뒤의 날짜 문자열

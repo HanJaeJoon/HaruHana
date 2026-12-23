@@ -8,7 +8,7 @@ import { ensureAdsConsent, shouldRequestAds, useAdsConsentResult } from '@/kit/a
 import { BRANDING, useAppColors, type AppColors } from '@/lib/branding';
 import { HabitProvider } from '@/lib/habitContext';
 import { t } from '@/lib/i18n';
-import { isTabActive, shouldShowTabs } from '@/lib/nav';
+import { isTabActive, shouldShowTabs, tabNavAction } from '@/lib/nav';
 import { radius, spacing, type } from '@/lib/tokens';
 
 import { TabIcon, type TabIconName } from '@/components/TabIcon';
@@ -85,26 +85,34 @@ function Shell() {
   );
 }
 
-/** 하단 탭 바. 아이콘 + 짧은 라벨, 활성은 아이콘 뒤 알약과 라벨 굵기로 구분한다. */
+/** 하단 탭 바. 아이콘 + 짧은 라벨, 활성은 아이콘 뒤 채운 알약과 라벨 굵기로 구분한다. */
 function BottomNav({ pathname, colors }: { pathname: string; colors: AppColors }) {
   const router = useRouter();
 
+  const go = (href: (typeof TABS)[number]['href']) => {
+    const action = tabNavAction(pathname, href);
+    if (action !== 'none') router[action](href);
+  };
+
   return (
-    <View style={[styles.nav, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.nav, { backgroundColor: colors.card, borderTopColor: colors.border }]}
+    >
       {TABS.map((tab) => {
         const active = isTabActive(pathname, tab.href);
         const label = t(tab.labelKey);
         return (
           <Pressable
             key={tab.href}
-            onPress={() => router.navigate(tab.href)}
+            onPress={() => go(tab.href)}
             style={styles.navItem}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={label}
           >
-            <View style={[styles.navPill, active ? { backgroundColor: colors.buttonBg } : null]}>
-              <TabIcon name={tab.icon} color={active ? colors.accent : colors.subtext} />
+            <View style={[styles.navPill, active ? { backgroundColor: colors.accent } : null]}>
+              <TabIcon name={tab.icon} color={active ? colors.onAccent : colors.subtext} />
             </View>
             {/* 탭 폭이 고정이라 시스템 글꼴을 크게 키우면 한 줄 라벨이 잘린다. */}
             <Text
@@ -133,7 +141,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,
     // 배너와의 최소 간격. 오클릭 유도로 읽히지 않게 띄운다.
-    marginBottom: 8,
+    paddingBottom: 8,
   },
   navItem: {
     flex: 1,
@@ -156,6 +164,7 @@ const styles = StyleSheet.create({
     // 탭 라벨은 문장처럼 읽는 이름이라 대문자로 바꾸지 않는다.
     textTransform: 'none',
     letterSpacing: 0,
+    fontWeight: '400',
     textAlign: 'center',
   },
   navLabelActive: {

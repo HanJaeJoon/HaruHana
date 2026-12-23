@@ -7,7 +7,7 @@ import { formatDayLabel, formatMonthLabel, monthDoneCount, shiftMonth } from '@/
 import { monthOf, shiftDays } from '@/lib/dates';
 import { useHabit } from '@/lib/habitContext';
 import { appLocale, t } from '@/lib/i18n';
-import { findRecord } from '@/lib/records';
+import { findRecord, isEditable } from '@/lib/records';
 import { radius, spacing, type } from '@/lib/tokens';
 import { useToday } from '@/lib/useToday';
 
@@ -35,12 +35,14 @@ export default function Calendar() {
 
   // 탭은 오늘/어제만 열려 있다. 세 상태를 순환한다: 미기록 -> 해냈다 -> 못 했다 -> 미기록.
   const cycle = (date: string) => {
+    if (!isEditable(date, today, goal.createdAt)) return;
     const record = findRecord(records, date);
     if (!record) return mark(date, true);
     if (record.done) return mark(date, false);
     return unmark(date);
   };
 
+  const monthDone = monthDoneCount(records, month);
   const yesterday = shiftDays(today, -1);
   const editableDays = [
     // 목표를 시작하기 전의 어제는 기록할 날이 아니다.
@@ -52,12 +54,15 @@ export default function Calendar() {
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text accessibilityRole="header" style={[styles.month, { color: colors.text }]}>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.month, { color: colors.text }]}>
             {formatMonthLabel(month, appLocale)}
           </Text>
-          <Text style={[styles.monthDone, { color: colors.subtext }]}>
-            {t('archiveDays', { days: monthDoneCount(records, month) })}
-          </Text>
+          {/* "0일 해냄"은 못 한 것을 강조하는 말로 읽혀 그리지 않는다. */}
+          {monthDone > 0 && (
+            <Text style={[styles.monthDone, { color: colors.subtext }]}>
+              {t('archiveDays', { days: monthDone })}
+            </Text>
+          )}
         </View>
         <View style={styles.headerButtons}>
           <IconButton
@@ -86,6 +91,7 @@ export default function Calendar() {
           today={today}
           colors={colors}
           locale={appLocale}
+          editableFrom={goal.createdAt}
           onSelectDay={cycle}
         />
       </Card>

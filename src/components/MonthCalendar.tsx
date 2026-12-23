@@ -22,19 +22,26 @@ type Props = {
   /** 날짜를 소리 내어 읽을 때의 표기 언어. */
   locale: string;
   onSelectDay?: (date: string) => void;
+  /** 이 날짜보다 앞은 고칠 수 없다. 목표 시작일을 넘긴다. */
+  editableFrom?: string;
 };
 
 /**
  * 월 달력. 해낸 날만 채운 원으로 표시한다.
  * 못 한 날과 미기록은 빈 칸과 같은 시각 무게로 둔다 - 끊김을 강조하지 않는다.
  */
-export function MonthCalendar({ month, records, today, colors, locale, onSelectDay }: Props) {
+export function MonthCalendar({ month, records, today, colors, locale, onSelectDay, editableFrom }: Props) {
   const reduced = useReducedMotion();
   const weeks = buildMonthGrid(month);
 
   return (
     <View>
-      <View style={[styles.week, styles.header]}>
+      {/* 칸의 낭독 라벨에 요일이 들어 있어 머리글은 읽지 않는다. */}
+      <View
+        style={[styles.week, styles.header]}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
         {WEEKDAYS.map((key) => (
           <Text key={key} style={[styles.weekday, { color: colors.subtext }]}>
             {t(key)}
@@ -50,7 +57,7 @@ export function MonthCalendar({ month, records, today, colors, locale, onSelectD
             const record = findRecord(records, date);
             const done = record?.done === true;
             const isToday = date === today;
-            const editable = onSelectDay !== undefined && isEditable(date, today);
+            const editable = onSelectDay !== undefined && isEditable(date, today, editableFrom);
 
             // 못 한 날은 고칠 수 있는 칸에서만 읽는다 - 지난 날은 화면처럼 미기록과 같은 무게로 둔다.
             const status = done ? t('done') : record && editable ? t('notDone') : null;
@@ -59,26 +66,33 @@ export function MonthCalendar({ month, records, today, colors, locale, onSelectD
               .join(', ');
 
             const content = (
-              <Animated.View
+              <View
                 style={[
                   styles.circle,
                   // 못 한 날과 미기록은 여기서 갈리지 않는다. 테두리는 오늘과 고칠 수 있는 어제에만 있다.
-                  done
-                    ? null
-                    : isToday
-                      ? [styles.today, { borderColor: colors.text }]
-                      : editable
-                        ? [styles.editable, { borderColor: colors.outline }]
-                        : null,
-                  {
-                    backgroundColor: done ? colors.accent : 'transparent',
-                    transitionProperty: 'backgroundColor',
-                    transitionDuration: reduced ? 0 : motion.fast,
-                    transitionTimingFunction: easeOut,
-                  },
+                  isToday
+                    ? [styles.today, { borderColor: colors.text }]
+                    : editable && !done
+                      ? [styles.editable, { borderColor: colors.outline }]
+                      : null,
                 ]}
               >
+                <Animated.View
+                  style={[
+                    styles.fill,
+                    // 오늘은 해낸 뒤에도 고리를 남기고, 채움을 고리 안쪽으로 2dp 띄운다.
+                    isToday ? styles.todayFill : null,
+                    {
+                      backgroundColor: done ? colors.accent : 'transparent',
+                      transitionProperty: 'backgroundColor',
+                      transitionDuration: reduced ? 0 : motion.fast,
+                      transitionTimingFunction: easeOut,
+                    },
+                  ]}
+                />
+                {/* 원 크기가 고정이라 두 자리 숫자가 꺾이지 않게 확대를 제한한다. 전체 날짜는 낭독 라벨로 읽힌다. */}
                 <Text
+                  maxFontSizeMultiplier={1.5}
                   style={[
                     styles.day,
                     done ? styles.doneDay : null,
@@ -88,7 +102,7 @@ export function MonthCalendar({ month, records, today, colors, locale, onSelectD
                 >
                   {dayOfMonth(date)}
                 </Text>
-              </Animated.View>
+              </View>
             );
 
             // Pressable 은 disabled 를 접근성 상태로 내보내 "비활성 버튼"으로 읽히므로 View 를 쓴다.
@@ -105,6 +119,8 @@ export function MonthCalendar({ month, records, today, colors, locale, onSelectD
                 key={date}
                 style={styles.pressCell}
                 contentStyle={styles.pressContent}
+                // 360dp 폭에서는 칸이 42dp 라 좌우를 넓혀 48dp 를 채운다.
+                hitSlop={{ left: 3, right: 3 }}
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 onPress={() => onSelectDay(date)}
@@ -155,6 +171,14 @@ const styles = StyleSheet.create({
   },
   today: {
     borderWidth: 2,
+  },
+  fill: {
+    position: 'absolute',
+    inset: 0,
+    borderRadius: 18,
+  },
+  todayFill: {
+    inset: 2,
   },
   editable: {
     borderWidth: 1,

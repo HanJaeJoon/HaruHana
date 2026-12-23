@@ -1,15 +1,15 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { showPrivacyOptions, usePrivacyOptionsRequired } from '@/kit/ads/consent';
 import { useAppColors, type AppColors } from '@/lib/branding';
 import { GOAL_TITLE_MAX_LENGTH } from '@/lib/habit';
 import { useHabit } from '@/lib/habitContext';
 import { t } from '@/lib/i18n';
-import { isTimeString, type Area, type Outcome } from '@/lib/model';
+import { isTimeString, type Area, type Goal, type Outcome } from '@/lib/model';
 import { batteryHint } from '@/lib/notifications';
-import { spacing, type } from '@/lib/tokens';
+import { radius, spacing, type } from '@/lib/tokens';
 import { useToday } from '@/lib/useToday';
 
 import { AreaPicker } from '@/components/AreaPicker';
@@ -31,19 +31,7 @@ function isPreset(time: string): boolean {
 
 export default function Settings() {
   const colors = useAppColors();
-  const today = useToday();
-  const router = useRouter();
-  // 규제 지역(EEA/UK)에서만 UMP 가 REQUIRED 를 준다. 그 밖에서는 항상 false 라 버튼이 없다.
-  const privacyOptionsRequired = usePrivacyOptionsRequired();
-  const { status, goal, settings, reminderStatus, updateOneThing, updateGoal, setNotificationTime, finishGoal } =
-    useHabit();
-
-  const [draft, setDraft] = useState(goal?.oneThing ?? '');
-  const [titleDraft, setTitleDraft] = useState(goal?.title ?? '');
-  const [areaDraft, setAreaDraft] = useState<Area | undefined>(goal?.area);
-  // null 이면 아직 입력 칸을 건드리지 않은 것이다 - 그동안은 저장된 값을 그대로 비춘다.
-  const [customTime, setCustomTime] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<Outcome | null>(null);
+  const { status, goal } = useHabit();
 
   if (status === 'loading') {
     return <View style={[styles.screen, { backgroundColor: colors.background }]} />;
@@ -51,6 +39,27 @@ export default function Settings() {
   if (status === 'onboarding' || !goal) {
     return <Redirect href="/onboarding" />;
   }
+  return <SettingsForm goal={goal} />;
+}
+
+/** 초안의 초기값이 goal 에서 나오므로 goal 이 준비된 뒤에만 마운트한다. */
+function SettingsForm({ goal }: { goal: Goal }) {
+  const colors = useAppColors();
+  const today = useToday();
+  const router = useRouter();
+  // 규제 지역(EEA/UK)에서만 UMP 가 REQUIRED 를 준다. 그 밖에서는 항상 false 라 버튼이 없다.
+  const privacyOptionsRequired = usePrivacyOptionsRequired();
+  const { settings, reminderStatus, updateOneThing, updateGoal, setNotificationTime, finishGoal } = useHabit();
+
+  const [draft, setDraft] = useState(goal.oneThing);
+  const [titleDraft, setTitleDraft] = useState(goal.title);
+  const [areaDraft, setAreaDraft] = useState<Area | undefined>(goal.area);
+  // 저장 뒤 그 구획을 다시 고치기 전까지 버튼 라벨로 저장됐음을 보인다.
+  const [goalSaved, setGoalSaved] = useState(false);
+  const [oneThingSaved, setOneThingSaved] = useState(false);
+  // null 이면 아직 입력 칸을 건드리지 않은 것이다 - 그동안은 저장된 값을 그대로 비춘다.
+  const [customTime, setCustomTime] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Outcome | null>(null);
 
   // 프리셋에 없는 시각으로 설정돼 있으면 입력 칸이 그 값을 보여준다.
   const savedCustom =
@@ -90,12 +99,15 @@ export default function Settings() {
         </Text>
         <Card colors={colors}>
           <View style={styles.field}>
-            <Text nativeID="settings-goal-title-label" style={[type.small, { color: colors.subtext }]}>
+            <Text nativeID="settings-goal-title-label" style={[type.small, { color: colors.text }]}>
               {t('settingsGoalTitle')}
             </Text>
             <GoalTitleInput
               value={titleDraft}
-              onChangeText={setTitleDraft}
+              onChangeText={(value) => {
+                setTitleDraft(value);
+                setGoalSaved(false);
+              }}
               accessibilityLabelledBy="settings-goal-title-label"
               colors={colors}
             />
@@ -105,15 +117,26 @@ export default function Settings() {
           </View>
           <View style={styles.field}>
             <View>
-              <Text style={[type.small, { color: colors.subtext }]}>{t('settingsGoalArea')}</Text>
+              <Text style={[type.small, { color: colors.text }]}>{t('settingsGoalArea')}</Text>
               <Text style={[type.caption, { color: colors.subtext }]}>{t('settingsGoalAreaHint')}</Text>
             </View>
-            <AreaPicker value={areaDraft} onChange={setAreaDraft} colors={colors} />
+            <AreaPicker
+              value={areaDraft}
+              onChange={(area) => {
+                setAreaDraft(area);
+                setGoalSaved(false);
+              }}
+              colors={colors}
+            />
           </View>
           {/* 제목/영역만 고치는 것이므로 66일 카운트는 유지된다. */}
           <PressButton
-            label={t('settingsGoalSave')}
-            onPress={() => updateGoal({ title: titleDraft, area: areaDraft })}
+            label={goalSaved ? t('settingsSaved') : t('settingsGoalSave')}
+            onPress={() => {
+              updateGoal({ title: titleDraft, area: areaDraft });
+              setGoalSaved(true);
+              AccessibilityInfo.announceForAccessibility(t('settingsSaved'));
+            }}
             colors={colors}
             disabled={
               titleDraft.trim().length === 0 ||
@@ -134,15 +157,22 @@ export default function Settings() {
         <Card colors={colors}>
           <TextField
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={(value) => {
+              setDraft(value);
+              setOneThingSaved(false);
+            }}
             accessibilityLabelledBy="settings-one-thing-label"
             multiline
             colors={colors}
           />
           {/* 문구만 고치는 것이므로 66일 카운트는 유지된다. */}
           <PressButton
-            label={t('settingsOneThingSave')}
-            onPress={() => updateOneThing(draft)}
+            label={oneThingSaved ? t('settingsSaved') : t('settingsOneThingSave')}
+            onPress={() => {
+              updateOneThing(draft);
+              setOneThingSaved(true);
+              AccessibilityInfo.announceForAccessibility(t('settingsSaved'));
+            }}
             colors={colors}
             disabled={draft.trim().length === 0 || draft.trim() === goal.oneThing}
           />
@@ -230,8 +260,8 @@ export default function Settings() {
           {t('settingsGoalSection')}
         </Text>
         {confirming ? (
-          <Card colors={colors} variant="notice">
-            <Text style={[type.body, { color: colors.text }]}>
+          <Card colors={colors} variant="notice" style={styles.confirm}>
+            <Text accessibilityLiveRegion="polite" style={[type.body, { color: colors.text }]}>
               {confirming === 'achieved' ? t('settingsConfirmAchieved') : t('settingsConfirmClose')}
             </Text>
             <View style={styles.row}>
@@ -324,6 +354,10 @@ const styles = StyleSheet.create({
   },
   notice: {
     padding: spacing.lg,
+  },
+  // 구획의 최상위 카드라 이웃 카드와 모서리를 맞춘다.
+  confirm: {
+    borderRadius: radius.lg,
   },
   // 한 줄에 셋을 놓되, 글꼴을 키워 안 들어가면 시각이 글자 중간에서 끊기는 대신 다음 줄로 넘어간다.
   presets: {
