@@ -2,12 +2,15 @@ import { Redirect } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppColors } from '@/lib/branding';
+import { formatDayLabel } from '@/lib/calendar';
 import { shiftDays } from '@/lib/dates';
-import { t } from '@/lib/i18n';
+import { appLocale, t } from '@/lib/i18n';
 import { findRecord, journeyProgress, monthDensity } from '@/lib/records';
 import { useHabit } from '@/lib/habitContext';
+import { radius, spacing, type } from '@/lib/tokens';
 import { useToday } from '@/lib/useToday';
 
+import { Card } from '@/components/Card';
 import { DayCheck } from '@/components/DayCheck';
 import { JourneyBar } from '@/components/JourneyBar';
 import { PressButton } from '@/components/PressButton';
@@ -26,6 +29,7 @@ export default function Today() {
 
   const yesterday = shiftDays(today, -1);
   const todayRecord = findRecord(records, today);
+  const doneToday = todayRecord?.done === true;
   // 목표를 만들기 전날은 물을 것이 없다.
   const askYesterday = !findRecord(records, yesterday) && goal.createdAt <= yesterday;
   const progress = journeyProgress(records);
@@ -40,49 +44,63 @@ export default function Today() {
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.content}
     >
+      <Text style={[type.small, { color: colors.subtext }]}>{formatDayLabel(today, appLocale)}</Text>
+
       {celebrate && (
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.text }]}>
-          <Text style={[styles.celebrationTitle, { color: colors.text }]}>{t('celebrationTitle')}</Text>
-          <Text style={[styles.body, { color: colors.subtext }]}>{t('celebrationBody')}</Text>
-          <PressButton label={t('celebrationClose')} onPress={markCelebrated} colors={colors} />
-        </View>
+        <Card colors={colors} variant="accent" style={styles.celebration}>
+          <Text accessibilityRole="header" style={[type.display, { color: colors.onAccent }]}>
+            {t('celebrationTitle')}
+          </Text>
+          <Text style={[type.body, { color: colors.onAccentMuted }]}>{t('celebrationBody')}</Text>
+          <PressButton label={t('celebrationClose')} onPress={markCelebrated} colors={colors} tone="inverse" />
+        </Card>
       )}
 
       {askYesterday && (
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.subtext }]}>{t('yesterdayQuestion')}</Text>
+        <Card colors={colors} variant="muted" style={styles.yesterday}>
+          <Text style={[type.bodyStrong, { color: colors.text }]}>{t('yesterdayQuestion')}</Text>
           <DayCheck
             record={undefined}
             onMark={(done) => mark(yesterday, done)}
             onUndo={() => unmark(yesterday)}
             colors={colors}
-            doneText={t('markedDone')}
-            notDoneText={t('markedNotDone')}
+            doneText={t('yesterdayMarkedDone')}
+            notDoneText={t('yesterdayMarkedNotDone')}
+            size="md"
           />
-        </View>
-      )}
-
-      {reminderDenied && (
-        <Text
-          onPress={() => void Linking.openSettings()}
-          accessibilityRole="button"
-          accessibilityHint={t('settingsNotificationOpenAppInfo')}
-          style={[styles.density, styles.link, { color: colors.subtext }]}
-        >
-          {t('todayReminderDenied')}
-        </Text>
+        </Card>
       )}
 
       <View style={styles.goalBlock}>
-        <Text style={[styles.label, { color: colors.subtext }]}>{t('goalLabel')}</Text>
-        <Text accessibilityRole="header" style={[styles.goalTitle, { color: colors.text }]}>
+        <View style={styles.goalMeta}>
+          <Text style={[type.label, { color: colors.subtext }]}>{t('goalLabel')}</Text>
+          {goal.area && (
+            <Text style={[type.label, { color: colors.subtext }]}>{t(`area_${goal.area}`)}</Text>
+          )}
+        </View>
+        <Text accessibilityRole="header" style={[type.subtitle, { color: colors.text }]}>
           {goal.title}
         </Text>
       </View>
 
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.label, { color: colors.subtext }]}>{t('oneThingLabel')}</Text>
-        <Text style={[styles.oneThing, { color: colors.text }]}>{goal.oneThing}</Text>
+      {reminderDenied && (
+        <Card colors={colors} variant="muted" style={styles.notice}>
+          <Text
+            onPress={() => void Linking.openSettings()}
+            accessibilityRole="button"
+            accessibilityHint={t('settingsNotificationOpenAppInfo')}
+            style={[type.small, styles.noticeLink, { color: colors.text }]}
+          >
+            {t('todayReminderDenied')}
+          </Text>
+        </Card>
+      )}
+
+      <Card colors={colors} variant={doneToday ? 'accent' : 'surface'}>
+        <Text style={[type.label, { color: doneToday ? colors.onAccentMuted : colors.subtext }]}>
+          {t('oneThingLabel')}
+        </Text>
+        <Text style={[type.headline, { color: doneToday ? colors.onAccent : colors.text }]}>{goal.oneThing}</Text>
         <DayCheck
           record={todayRecord}
           onMark={(done) => mark(today, done)}
@@ -90,8 +108,10 @@ export default function Today() {
           colors={colors}
           doneText={t('markedDone')}
           notDoneText={t('markedNotDone')}
+          size="lg"
+          tone={doneToday ? 'inverse' : 'default'}
         />
-      </View>
+      </Card>
 
       <View style={styles.progressBlock}>
         <JourneyBar
@@ -100,7 +120,7 @@ export default function Today() {
           reached={progress.reached}
           colors={colors}
         />
-        <Text style={[styles.density, { color: colors.subtext }]}>
+        <Text style={[type.small, styles.density, { color: colors.subtext }]}>
           {t('monthDensity', { done: density.done, total: density.total })}
         </Text>
       </View>
@@ -113,49 +133,38 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 20,
-    gap: 20,
+    padding: spacing.xl,
+    gap: spacing.xxl,
+  },
+  celebration: {
+    padding: spacing.xxl,
+  },
+  yesterday: {
+    padding: spacing.lg,
+    gap: spacing.md,
   },
   goalBlock: {
-    gap: 4,
+    gap: spacing.xs,
+  },
+  goalMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: spacing.md,
+  },
+  notice: {
+    borderRadius: radius.md,
+    padding: 0,
+  },
+  noticeLink: {
+    // 여백을 카드가 아니라 글자에 두어 블록 전체가 눌리고, 한 줄이어도 터치 높이 48dp 이상이다.
+    padding: spacing.lg,
+    textDecorationLine: 'underline',
   },
   progressBlock: {
-    gap: 8,
-  },
-  card: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 12,
-  },
-  label: {
-    fontSize: 12,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  goalTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  oneThing: {
-    fontSize: 22,
-    fontWeight: '700',
-    lineHeight: 30,
-  },
-  celebrationTitle: {
-    fontSize: 32,
-    fontWeight: '700',
-  },
-  body: {
-    fontSize: 14,
-    lineHeight: 20,
+    gap: spacing.md,
   },
   density: {
-    fontSize: 13,
-  },
-  link: {
-    // 13pt 한 줄로도 터치 높이 48dp 이상.
-    paddingVertical: 16,
-    textDecorationLine: 'underline',
+    fontVariant: ['tabular-nums'],
   },
 });

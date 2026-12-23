@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
-import { useAppColors, type AppColors } from '@/lib/branding';
+import { BRANDING, useAppColors, type AppColors } from '@/lib/branding';
 import { debounce } from '@/lib/debounce';
+import { GOAL_TITLE_MAX_LENGTH } from '@/lib/habit';
 import { t } from '@/lib/i18n';
 import {
   ONBOARDING_STEPS,
@@ -15,11 +17,14 @@ import {
 import { useHabit } from '@/lib/habitContext';
 import { requestReminderPermission } from '@/lib/notifications';
 import { onboardingDraftStore } from '@/lib/store';
+import { radius, spacing, type } from '@/lib/tokens';
 import { useToday } from '@/lib/useToday';
 
 import { AreaPicker } from '@/components/AreaPicker';
+import { Card } from '@/components/Card';
 import { GoalTitleInput } from '@/components/GoalTitleInput';
 import { PressButton } from '@/components/PressButton';
+import { TextField } from '@/components/TextField';
 import { TimeInput } from '@/components/TimeInput';
 
 const PRESET_TIMES = ['07:00', '08:00', '09:00'] as const;
@@ -150,113 +155,139 @@ export default function Onboarding() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      {step === 'stairs' && <Block title={t('obStairsTitle')} body={t('obStairsBody')} colors={colors} />}
+      <StepProgress current={ORDER.indexOf(step) + 1} total={ORDER.length} colors={colors} />
 
-      {step === 'area' && (
-        <>
-          <Block title={t('obAreaTitle')} body={t('obAreaBody')} colors={colors} />
-          <AreaPicker value={area} onChange={setArea} colors={colors} />
-        </>
-      )}
+      <Animated.View
+        key={step}
+        entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}
+        style={styles.step}
+      >
+        {step === 'stairs' && (
+          <>
+            <View style={styles.brand}>
+              <Text style={[type.label, { color: colors.subtext }]}>{BRANDING.appName}</Text>
+              <Text style={[type.subtitle, { color: colors.text }]}>{t('tagline')}</Text>
+            </View>
+            <Block title={t('obStairsTitle')} body={t('obStairsBody')} colors={colors} />
+            <Stairs colors={colors} />
+          </>
+        )}
 
-      {step === 'goal' && (
-        <>
-          <Block title={t('obGoalTitle')} body={t('obGoalBody')} colors={colors} titleId="ob-goal-title" />
-          <GoalTitleInput
-            value={title}
-            onChangeText={setTitle}
-            placeholder={t('obGoalPlaceholder')}
-            accessibilityLabelledBy="ob-goal-title"
-            colors={colors}
-            size="lg"
-          />
-        </>
-      )}
+        {step === 'area' && (
+          <>
+            <Block title={t('obAreaTitle')} body={t('obAreaBody')} colors={colors} />
+            <AreaPicker value={area} onChange={setArea} colors={colors} />
+          </>
+        )}
 
-      {step === 'oneThing' && (
-        <>
-          <Block
-            title={t('obOneThingTitle')}
-            body={t('obOneThingBody')}
-            colors={colors}
-            titleId="ob-one-thing-title"
-          />
-          <Text style={[styles.hint, { color: colors.subtext }]}>{t('obOneThingHint')}</Text>
-          <TextInput
-            value={oneThing}
-            onChangeText={setOneThing}
-            placeholder={t('obOneThingPlaceholder')}
-            accessibilityLabelledBy="ob-one-thing-title"
-            placeholderTextColor={colors.subtext}
-            multiline
-            style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
-          />
-        </>
-      )}
+        {step === 'goal' && (
+          <>
+            <Block title={t('obGoalTitle')} body={t('obGoalBody')} colors={colors} titleId="ob-goal-title" />
+            <View style={styles.field}>
+              <GoalTitleInput
+                value={title}
+                onChangeText={setTitle}
+                placeholder={t('obGoalPlaceholder')}
+                accessibilityLabelledBy="ob-goal-title"
+                colors={colors}
+                size="lg"
+              />
+              <Text style={[type.caption, styles.count, { color: colors.subtext }]}>
+                {`${title.length}/${GOAL_TITLE_MAX_LENGTH}`}
+              </Text>
+            </View>
+          </>
+        )}
 
-      {step === 'notify' && (
-        <>
-          <Block title={t('obNotifyTitle')} body={t('obNotifyBody')} colors={colors} />
-          <View style={styles.list}>
-            {PRESET_TIMES.map((time) => (
+        {step === 'oneThing' && (
+          <>
+            <Card colors={colors} variant="muted" style={styles.context}>
+              <Text style={[type.label, { color: colors.subtext }]}>{t('goalLabel')}</Text>
+              <Text style={[type.bodyStrong, { color: colors.text }]}>{title}</Text>
+            </Card>
+            <Block
+              title={t('obOneThingTitle')}
+              body={t('obOneThingBody')}
+              colors={colors}
+              titleId="ob-one-thing-title"
+            />
+            <View style={styles.field}>
+              <TextField
+                value={oneThing}
+                onChangeText={setOneThing}
+                placeholder={t('obOneThingPlaceholder')}
+                accessibilityLabelledBy="ob-one-thing-title"
+                colors={colors}
+                size="lg"
+                multiline
+              />
+              <Text style={[type.caption, { color: colors.subtext }]}>{t('obOneThingHint')}</Text>
+            </View>
+          </>
+        )}
+
+        {step === 'notify' && (
+          <>
+            <Block title={t('obNotifyTitle')} body={t('obNotifyBody')} colors={colors} />
+            <View style={styles.list}>
+              <View style={styles.presets}>
+                {PRESET_TIMES.map((time) => (
+                  <View key={time} style={styles.preset}>
+                    <PressButton
+                      label={time}
+                      onPress={() => {
+                        pickTime(time);
+                        setCustomOpen(false);
+                      }}
+                      colors={colors}
+                      size="lg"
+                      variant={!customOpen && notify === time ? 'filled' : 'outline'}
+                      selected={!customOpen && notify === time}
+                    />
+                  </View>
+                ))}
+              </View>
               <PressButton
-                key={time}
-                label={time}
+                label={t('obNotifyCustom')}
                 onPress={() => {
-                  pickTime(time);
+                  setCustomOpen(true);
+                  pickTime(isTimeString(customTime) ? customTime : undefined);
+                }}
+                colors={colors}
+                size="lg"
+                variant={customOpen ? 'filled' : 'outline'}
+                selected={customOpen}
+              />
+              {customOpen && (
+                <TimeInput
+                  value={customTime}
+                  onChangeText={(value) => {
+                    setCustomTime(value);
+                    // 형식이 맞을 때만 선택으로 인정한다. 그 전에는 시작 버튼이 잠긴 채다.
+                    pickTime(isTimeString(value) ? value : undefined);
+                  }}
+                  placeholder="--:--"
+                  colors={colors}
+                />
+              )}
+              <PressButton
+                label={t('obNotifyOff')}
+                onPress={() => {
+                  setNotify(null);
                   setCustomOpen(false);
                 }}
                 colors={colors}
-                variant={!customOpen && notify === time ? 'filled' : 'outline'}
-                selected={!customOpen && notify === time}
+                size="lg"
+                variant={notify === null ? 'filled' : 'outline'}
+                selected={notify === null}
               />
-            ))}
-            <PressButton
-              label={t('obNotifyCustom')}
-              onPress={() => {
-                setCustomOpen(true);
-                pickTime(isTimeString(customTime) ? customTime : undefined);
-              }}
-              colors={colors}
-              variant={customOpen ? 'filled' : 'outline'}
-              selected={customOpen}
-            />
-            {customOpen && (
-              <TimeInput
-                value={customTime}
-                onChangeText={(value) => {
-                  setCustomTime(value);
-                  // 형식이 맞을 때만 선택으로 인정한다. 그 전에는 시작 버튼이 잠긴 채다.
-                  pickTime(isTimeString(value) ? value : undefined);
-                }}
-                placeholder="--:--"
-                colors={colors}
-              />
-            )}
-            <PressButton
-              label={t('obNotifyOff')}
-              onPress={() => {
-                setNotify(null);
-                setCustomOpen(false);
-              }}
-              colors={colors}
-              variant={notify === null ? 'filled' : 'outline'}
-              selected={notify === null}
-            />
-          </View>
-        </>
-      )}
-
-      <View style={styles.nav}>
-        {step !== 'stairs' && (
-          <PressButton
-            label={t('obBack')}
-            onPress={() => go(-1)}
-            colors={colors}
-            variant="outline"
-            grow
-          />
+            </View>
+          </>
         )}
+      </Animated.View>
+
+      <View style={styles.list}>
+        {/* 이전/다음과 한 줄에 두면 360dp 폭에서 라벨이 두 줄로 꺾인다. */}
         {step === 'area' && (
           <PressButton
             label={t('obSkip')}
@@ -266,28 +297,85 @@ export default function Onboarding() {
             }}
             colors={colors}
             variant="outline"
-            grow
+            size="lg"
           />
         )}
-        {step === 'notify' ? (
-          <PressButton
-            label={t('obStart')}
-            onPress={start}
-            colors={colors}
-            disabled={notify === undefined}
-            grow
-          />
-        ) : (
-          <PressButton
-            label={t('obNext')}
-            onPress={() => go(1)}
-            colors={colors}
-            disabled={!canGoOn}
-            grow
-          />
-        )}
+        <View style={styles.nav}>
+          {step !== 'stairs' && (
+            <PressButton
+              label={t('obBack')}
+              onPress={() => go(-1)}
+              colors={colors}
+              variant="outline"
+              size="lg"
+              grow
+            />
+          )}
+          {step === 'notify' ? (
+            <PressButton
+              label={t('obStart')}
+              onPress={start}
+              colors={colors}
+              disabled={notify === undefined}
+              size="lg"
+              grow={2}
+            />
+          ) : (
+            <PressButton
+              label={t('obNext')}
+              onPress={() => go(1)}
+              colors={colors}
+              disabled={!canGoOn}
+              size="lg"
+              grow={2}
+            />
+          )}
+        </View>
       </View>
     </ScrollView>
+  );
+}
+
+function StepProgress({ current, total, colors }: { current: number; total: number; colors: AppColors }) {
+  return (
+    <View accessible accessibilityLabel={t('obStepA11y', { current, total })} style={styles.progress}>
+      <Text style={[type.caption, styles.tabular, { color: colors.subtext }]}>{t('obStep', { current, total })}</Text>
+      <View style={styles.segments}>
+        {ORDER.map((name, index) => (
+          <View
+            key={name}
+            style={[styles.segment, { backgroundColor: index < current ? colors.accent : colors.buttonBg }]}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** 계단 그림. 앱이 저장하는 두 층(올해, 오늘)만 채운다. 본문이 같은 내용을 말하므로 낭독에서는 뺀다. */
+function Stairs({ colors }: { colors: AppColors }) {
+  const outlined = { borderColor: colors.border };
+  const filled = { borderColor: colors.accent, backgroundColor: colors.accent };
+  const stairs = [
+    { label: t('obStairSomeday'), face: outlined, ink: colors.subtext },
+    { label: t('obStairFiveYears'), face: outlined, ink: colors.subtext },
+    { label: t('obStairYear'), face: filled, ink: colors.onAccent },
+    { label: t('obStairToday'), face: filled, ink: colors.onAccent },
+  ];
+
+  return (
+    <View
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.stairs}
+    >
+      {stairs.map(({ label, face, ink }, index) => (
+        <View key={label} style={[styles.stair, face, { marginLeft: spacing.xxl * index }]}>
+          <Text style={[type.bodyStrong, { color: ink }]}>{label}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -304,10 +392,10 @@ function Block({
 }) {
   return (
     <View style={styles.block}>
-      <Text nativeID={titleId} accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text nativeID={titleId} accessibilityRole="header" style={[type.title, { color: colors.text }]}>
         {title}
       </Text>
-      <Text style={[styles.body, { color: colors.subtext }]}>{body}</Text>
+      <Text style={[type.body, { color: colors.subtext }]}>{body}</Text>
     </View>
   );
 }
@@ -317,36 +405,71 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 20,
-    gap: 20,
+    padding: spacing.xl,
+    gap: spacing.xxl,
+  },
+  progress: {
+    gap: spacing.sm,
+  },
+  segments: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  segment: {
+    flex: 1,
+    height: 4,
+    borderRadius: radius.full,
+  },
+  step: {
+    gap: spacing.xxl,
+  },
+  brand: {
+    gap: spacing.xs,
   },
   block: {
-    gap: 10,
+    gap: spacing.md,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
+  stairs: {
+    gap: spacing.sm,
   },
-  body: {
-    fontSize: 15,
-    lineHeight: 22,
+  stair: {
+    // 높이를 고정하지 않는다 (글꼴을 키우면 같이 늘어난다).
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderWidth: 1,
+    borderRadius: radius.full,
   },
-  hint: {
-    fontSize: 13,
-    lineHeight: 19,
+  field: {
+    gap: spacing.sm,
   },
-  input: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    fontSize: 17,
-    minHeight: 56,
+  count: {
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
+  },
+  context: {
+    borderRadius: radius.md,
+    padding: spacing.lg,
+    gap: spacing.xs,
   },
   list: {
-    gap: 10,
+    gap: spacing.md,
+  },
+  presets: {
+    flexDirection: 'row',
+    // 평소에는 한 줄이고, 글꼴을 크게 키웠을 때만 다음 줄로 넘어간다.
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  preset: {
+    flexGrow: 1,
   },
   nav: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.md,
   },
 });

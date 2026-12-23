@@ -3,15 +3,17 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppColors } from '@/lib/branding';
-import { formatMonthLabel, shiftMonth } from '@/lib/calendar';
-import { monthOf } from '@/lib/dates';
+import { formatDayLabel, formatMonthLabel, monthDoneCount, shiftMonth } from '@/lib/calendar';
+import { monthOf, shiftDays } from '@/lib/dates';
 import { useHabit } from '@/lib/habitContext';
 import { appLocale, t } from '@/lib/i18n';
 import { findRecord } from '@/lib/records';
+import { radius, spacing, type } from '@/lib/tokens';
 import { useToday } from '@/lib/useToday';
 
+import { Card } from '@/components/Card';
+import { ChevronGlyph, IconButton } from '@/components/Glyph';
 import { MonthCalendar } from '@/components/MonthCalendar';
-import { PressButton } from '@/components/PressButton';
 
 export default function Calendar() {
   const colors = useAppColors();
@@ -39,43 +41,83 @@ export default function Calendar() {
     return unmark(date);
   };
 
+  const yesterday = shiftDays(today, -1);
+  const editableDays = [
+    // 목표를 시작하기 전의 어제는 기록할 날이 아니다.
+    ...(goal.createdAt <= yesterday ? [{ date: yesterday, name: t('calendarYesterday') }] : []),
+    { date: today, name: t('navToday') },
+  ];
+
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={[styles.month, { color: colors.text }]}>
-          {formatMonthLabel(month, appLocale)}
-        </Text>
+        <View style={styles.headerText}>
+          <Text accessibilityRole="header" style={[styles.month, { color: colors.text }]}>
+            {formatMonthLabel(month, appLocale)}
+          </Text>
+          <Text style={[styles.monthDone, { color: colors.subtext }]}>
+            {t('archiveDays', { days: monthDoneCount(records, month) })}
+          </Text>
+        </View>
         <View style={styles.headerButtons}>
-          <PressButton
-            label="<"
+          <IconButton
             accessibilityLabel={t('calendarPrevMonth')}
             onPress={() => setMonth(shiftMonth(month, -1))}
             colors={colors}
-            variant="outline"
             disabled={!canGoBack}
-          />
-          <PressButton
-            label=">"
+          >
+            <ChevronGlyph direction="left" color={colors.text} />
+          </IconButton>
+          <IconButton
             accessibilityLabel={t('calendarNextMonth')}
             onPress={() => setMonth(shiftMonth(month, 1))}
             colors={colors}
-            variant="outline"
             disabled={!canGoForward}
-          />
+          >
+            <ChevronGlyph direction="right" color={colors.text} />
+          </IconButton>
         </View>
       </View>
 
-      <MonthCalendar
-        month={month}
-        records={records}
-        today={today}
-        colors={colors}
-        locale={appLocale}
-        onSelectDay={cycle}
-      />
+      <Card colors={colors} style={styles.calendarCard}>
+        <MonthCalendar
+          month={month}
+          records={records}
+          today={today}
+          colors={colors}
+          locale={appLocale}
+          onSelectDay={cycle}
+        />
+      </Card>
 
-      <Text style={[styles.note, { color: colors.subtext }]}>{t('calendarEditHint')}</Text>
-      <Text style={[styles.note, { color: colors.subtext }]}>{t('oneThingLabel')}: {goal.oneThing}</Text>
+      <Card colors={colors} variant="muted" style={styles.info}>
+        <Text style={[styles.hint, { color: colors.subtext }]}>{t('calendarEditHint')}</Text>
+        {editableDays.map(({ date, name }) => {
+          const record = findRecord(records, date);
+          const done = record?.done === true;
+          const day = `${name}, ${formatDayLabel(date, appLocale)}`;
+          const state = done ? t('done') : record ? t('notDone') : t('calendarNoRecord');
+          return (
+            <View
+              key={date}
+              style={styles.dayRow}
+              accessible
+              accessibilityRole="text"
+              accessibilityLabel={`${day}, ${state}`}
+            >
+              <Text style={[styles.day, { color: colors.text }]}>{day}</Text>
+              <Text style={[styles.state, done ? styles.stateDone : null, { color: done ? colors.text : colors.subtext }]}>
+                {state}
+              </Text>
+            </View>
+          );
+        })}
+      </Card>
+
+      <View style={styles.oneThing}>
+        <Text style={[styles.label, { color: colors.subtext }]}>{t('oneThingLabel')}</Text>
+        <Text style={[styles.oneThingText, { color: colors.text }]}>{goal.oneThing}</Text>
+      </View>
     </ScrollView>
   );
 }
@@ -85,25 +127,64 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 20,
-    gap: 20,
+    padding: spacing.xl,
+    gap: spacing.xxl,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  headerText: {
+    // 긴 영문 월 이름과 큰 글꼴이 이동 버튼을 화면 밖으로 밀지 않게 한다.
+    flexShrink: 1,
+    gap: spacing.xs,
   },
   headerButtons: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
   },
   month: {
-    // 긴 영문 월 이름과 큰 글꼴이 이동 버튼을 화면 밖으로 밀지 않게 한다.
-    flexShrink: 1,
-    fontSize: 20,
-    fontWeight: '700',
+    ...type.title,
   },
-  note: {
-    fontSize: 13,
+  monthDone: {
+    ...type.small,
+    fontVariant: ['tabular-nums'],
+  },
+  calendarCard: {
+    padding: spacing.md,
+  },
+  info: {
+    borderRadius: radius.md,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  hint: {
+    ...type.caption,
+  },
+  dayRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  day: {
+    ...type.small,
+    flexShrink: 1,
+  },
+  state: {
+    ...type.small,
+  },
+  stateDone: {
+    fontWeight: '600',
+  },
+  oneThing: {
+    gap: spacing.xs,
+  },
+  label: {
+    ...type.label,
+  },
+  oneThingText: {
+    ...type.body,
   },
 });

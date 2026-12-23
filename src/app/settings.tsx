@@ -1,18 +1,24 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { showPrivacyOptions, usePrivacyOptionsRequired } from '@/kit/ads/consent';
-import { useAppColors } from '@/lib/branding';
+import { useAppColors, type AppColors } from '@/lib/branding';
+import { GOAL_TITLE_MAX_LENGTH } from '@/lib/habit';
 import { useHabit } from '@/lib/habitContext';
 import { t } from '@/lib/i18n';
 import { isTimeString, type Area, type Outcome } from '@/lib/model';
 import { batteryHint } from '@/lib/notifications';
+import { spacing, type } from '@/lib/tokens';
 import { useToday } from '@/lib/useToday';
 
 import { AreaPicker } from '@/components/AreaPicker';
+import { Card } from '@/components/Card';
+import { ChevronGlyph } from '@/components/Glyph';
 import { GoalTitleInput } from '@/components/GoalTitleInput';
 import { PressButton } from '@/components/PressButton';
+import { PressScale } from '@/components/PressScale';
+import { TextField } from '@/components/TextField';
 import { TimeInput } from '@/components/TimeInput';
 
 const PRIVACY_POLICY_URL = 'https://whochoolab.github.io/haruhana-privacy/';
@@ -74,100 +80,116 @@ export default function Settings() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[type.title, { color: colors.text }]}>
         {t('settingsTitle')}
       </Text>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={[styles.label, { color: colors.subtext }]}>
+        <Text accessibilityRole="header" style={[type.label, { color: colors.subtext }]}>
           {t('settingsGoalEdit')}
         </Text>
-        <Text nativeID="settings-goal-title-label" style={[styles.body, { color: colors.subtext }]}>
-          {t('settingsGoalTitle')}
-        </Text>
-        <GoalTitleInput
-          value={titleDraft}
-          onChangeText={setTitleDraft}
-          accessibilityLabelledBy="settings-goal-title-label"
-          colors={colors}
-        />
-        <Text style={[styles.body, { color: colors.subtext }]}>{t('settingsGoalArea')}</Text>
-        <Text style={[styles.hint, { color: colors.subtext }]}>{t('settingsGoalAreaHint')}</Text>
-        <AreaPicker value={areaDraft} onChange={setAreaDraft} colors={colors} />
-        {/* 제목/영역만 고치는 것이므로 66일 카운트는 유지된다. */}
-        <PressButton
-          label={t('settingsGoalSave')}
-          onPress={() => updateGoal({ title: titleDraft, area: areaDraft })}
-          colors={colors}
-          disabled={
-            titleDraft.trim().length === 0 ||
-            (titleDraft.trim() === goal.title && areaDraft === goal.area)
-          }
-        />
+        <Card colors={colors}>
+          <View style={styles.field}>
+            <Text nativeID="settings-goal-title-label" style={[type.small, { color: colors.subtext }]}>
+              {t('settingsGoalTitle')}
+            </Text>
+            <GoalTitleInput
+              value={titleDraft}
+              onChangeText={setTitleDraft}
+              accessibilityLabelledBy="settings-goal-title-label"
+              colors={colors}
+            />
+            <Text style={[type.caption, styles.count, { color: colors.subtext }]}>
+              {`${titleDraft.length}/${GOAL_TITLE_MAX_LENGTH}`}
+            </Text>
+          </View>
+          <View style={styles.field}>
+            <View>
+              <Text style={[type.small, { color: colors.subtext }]}>{t('settingsGoalArea')}</Text>
+              <Text style={[type.caption, { color: colors.subtext }]}>{t('settingsGoalAreaHint')}</Text>
+            </View>
+            <AreaPicker value={areaDraft} onChange={setAreaDraft} colors={colors} />
+          </View>
+          {/* 제목/영역만 고치는 것이므로 66일 카운트는 유지된다. */}
+          <PressButton
+            label={t('settingsGoalSave')}
+            onPress={() => updateGoal({ title: titleDraft, area: areaDraft })}
+            colors={colors}
+            disabled={
+              titleDraft.trim().length === 0 ||
+              (titleDraft.trim() === goal.title && areaDraft === goal.area)
+            }
+          />
+        </Card>
       </View>
 
       <View style={styles.section}>
         <Text
           nativeID="settings-one-thing-label"
           accessibilityRole="header"
-          style={[styles.label, { color: colors.subtext }]}
+          style={[type.label, { color: colors.subtext }]}
         >
           {t('settingsOneThing')}
         </Text>
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          accessibilityLabelledBy="settings-one-thing-label"
-          multiline
-          style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
-        />
-        {/* 문구만 고치는 것이므로 66일 카운트는 유지된다. */}
-        <PressButton
-          label={t('settingsOneThingSave')}
-          onPress={() => updateOneThing(draft)}
-          colors={colors}
-          disabled={draft.trim().length === 0 || draft.trim() === goal.oneThing}
-        />
+        <Card colors={colors}>
+          <TextField
+            value={draft}
+            onChangeText={setDraft}
+            accessibilityLabelledBy="settings-one-thing-label"
+            multiline
+            colors={colors}
+          />
+          {/* 문구만 고치는 것이므로 66일 카운트는 유지된다. */}
+          <PressButton
+            label={t('settingsOneThingSave')}
+            onPress={() => updateOneThing(draft)}
+            colors={colors}
+            disabled={draft.trim().length === 0 || draft.trim() === goal.oneThing}
+          />
+        </Card>
       </View>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={[styles.label, { color: colors.subtext }]}>
+        <Text accessibilityRole="header" style={[type.label, { color: colors.subtext }]}>
           {t('settingsNotification')}
         </Text>
-        {/* 어느 버튼이 채워져 있는지만으로는 "지금 꺼져 있음"과 "누르면 꺼짐"이 구분되지 않는다. */}
-        <Text style={[styles.body, { color: colors.subtext }]}>
-          {settings.notificationTime === null
-            ? t('settingsNotificationCurrentOff')
-            : t('settingsNotificationCurrent', { value: settings.notificationTime })}
-        </Text>
-        {reminderFailed ? (
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.text }]}>
-            <Text style={[styles.body, { color: colors.text }]}>{reminderFailureText}</Text>
-            {reminderStatus !== 'unsupported' ? (
-              <PressButton
-                label={t('settingsNotificationOpenSettings')}
-                onPress={() => void Linking.openSettings()}
-                colors={colors}
-                variant="outline"
-              />
-            ) : null}
+        <Card colors={colors}>
+          {/* 어느 버튼이 채워져 있는지만으로는 "지금 꺼져 있음"과 "누르면 꺼짐"이 구분되지 않는다. */}
+          <Text style={[type.body, { color: colors.text }]}>
+            {settings.notificationTime === null
+              ? t('settingsNotificationCurrentOff')
+              : t('settingsNotificationCurrent', { value: settings.notificationTime })}
+          </Text>
+          {reminderFailed ? (
+            <Card colors={colors} variant="notice" style={styles.notice}>
+              <Text style={[type.body, { color: colors.text }]}>{reminderFailureText}</Text>
+              {reminderStatus !== 'unsupported' ? (
+                <PressButton
+                  label={t('settingsNotificationOpenSettings')}
+                  onPress={() => void Linking.openSettings()}
+                  colors={colors}
+                  variant="outline"
+                />
+              ) : null}
+            </Card>
+          ) : null}
+          <View style={styles.presets}>
+            {PRESET_TIMES.map((time) => (
+              <View key={time} style={styles.preset}>
+                <PressButton
+                  label={time}
+                  onPress={() => {
+                    setNotificationTime(time);
+                    // 틀린 직접 입력값과 오류 문구가 남지 않게 칸을 저장값으로 되돌린다.
+                    setCustomTime(null);
+                  }}
+                  colors={colors}
+                  variant={settings.notificationTime === time ? 'filled' : 'outline'}
+                  selected={settings.notificationTime === time}
+                />
+              </View>
+            ))}
           </View>
-        ) : null}
-        <View style={styles.list}>
-          {PRESET_TIMES.map((time) => (
-            <PressButton
-              key={time}
-              label={time}
-              onPress={() => {
-                setNotificationTime(time);
-                // 틀린 직접 입력값과 오류 문구가 남지 않게 칸을 저장값으로 되돌린다.
-                setCustomTime(null);
-              }}
-              colors={colors}
-              variant={settings.notificationTime === time ? 'filled' : 'outline'}
-              selected={settings.notificationTime === time}
-            />
-          ))}
           <TimeInput
             value={customTime ?? savedCustom}
             onChangeText={(value) => {
@@ -188,28 +210,28 @@ export default function Settings() {
             variant={settings.notificationTime === null ? 'filled' : 'outline'}
             selected={settings.notificationTime === null}
           />
-        </View>
-        {/* 배터리 항목으로 바로 가는 공개 인텐트가 없어 앱 정보 화면을 연다. */}
-        {settings.notificationTime !== null && Platform.OS === 'android' ? (
-          <>
-            <Text style={[styles.hint, { color: colors.subtext }]}>{batteryHint()}</Text>
-            <PressButton
-              label={t('settingsNotificationOpenAppInfo')}
-              onPress={() => void Linking.openSettings()}
-              colors={colors}
-              variant="outline"
-            />
-          </>
-        ) : null}
+          {/* 배터리 항목으로 바로 가는 공개 인텐트가 없어 앱 정보 화면을 연다. */}
+          {settings.notificationTime !== null && Platform.OS === 'android' ? (
+            <>
+              <Text style={[type.caption, { color: colors.subtext }]}>{batteryHint()}</Text>
+              <PressButton
+                label={t('settingsNotificationOpenAppInfo')}
+                onPress={() => void Linking.openSettings()}
+                colors={colors}
+                variant="outline"
+              />
+            </>
+          ) : null}
+        </Card>
       </View>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={[styles.label, { color: colors.subtext }]}>
+        <Text accessibilityRole="header" style={[type.label, { color: colors.subtext }]}>
           {t('settingsGoalSection')}
         </Text>
         {confirming ? (
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.text }]}>
-            <Text style={[styles.body, { color: colors.text }]}>
+          <Card colors={colors} variant="notice">
+            <Text style={[type.body, { color: colors.text }]}>
               {confirming === 'achieved' ? t('settingsConfirmAchieved') : t('settingsConfirmClose')}
             </Text>
             <View style={styles.row}>
@@ -227,47 +249,58 @@ export default function Settings() {
                 grow
               />
             </View>
-          </View>
+          </Card>
         ) : (
-          <View style={styles.row}>
-            <PressButton
-              label={t('settingsAchieved')}
-              onPress={() => setConfirming('achieved')}
-              colors={colors}
-              variant="outline"
-              grow
-            />
-            <PressButton
-              label={t('settingsClose')}
-              onPress={() => setConfirming('closed')}
-              colors={colors}
-              variant="outline"
-              grow
-            />
-          </View>
+          <Card colors={colors}>
+            <Text style={[type.small, { color: colors.subtext }]}>{t('settingsFinishHint')}</Text>
+            <View style={styles.row}>
+              <PressButton
+                label={t('settingsAchieved')}
+                onPress={() => setConfirming('achieved')}
+                colors={colors}
+                variant="outline"
+                grow
+              />
+              <PressButton
+                label={t('settingsClose')}
+                onPress={() => setConfirming('closed')}
+                colors={colors}
+                variant="outline"
+                grow
+              />
+            </View>
+          </Card>
         )}
       </View>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={[styles.label, { color: colors.subtext }]}>
+        <Text accessibilityRole="header" style={[type.label, { color: colors.subtext }]}>
           {t('settingsAdsSection')}
         </Text>
-        {privacyOptionsRequired ? (
-          <PressButton
-            label={t('settingsAdsPrivacy')}
-            onPress={() => void showPrivacyOptions()}
+        <Card colors={colors} style={styles.linkCard}>
+          {privacyOptionsRequired ? (
+            <>
+              <LinkRow label={t('settingsAdsPrivacy')} onPress={() => void showPrivacyOptions()} colors={colors} />
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            </>
+          ) : null}
+          <LinkRow
+            label={t('settingsPrivacyPolicy')}
+            onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
             colors={colors}
-            variant="outline"
           />
-        ) : null}
-        <PressButton
-          label={t('settingsPrivacyPolicy')}
-          onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
-          colors={colors}
-          variant="outline"
-        />
+        </Card>
       </View>
     </ScrollView>
+  );
+}
+
+function LinkRow({ label, onPress, colors }: { label: string; onPress: () => void; colors: AppColors }) {
+  return (
+    <PressScale onPress={onPress} accessibilityRole="button" contentStyle={styles.linkRow}>
+      <Text style={[type.body, styles.linkLabel, { color: colors.text }]}>{label}</Text>
+      <ChevronGlyph direction="right" color={colors.subtext} />
+    </PressScale>
   );
 }
 
@@ -276,48 +309,51 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 20,
-    gap: 24,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
+    padding: spacing.xl,
+    gap: spacing.xxl,
   },
   section: {
-    gap: 10,
+    gap: spacing.sm,
   },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
+  field: {
+    gap: spacing.sm,
   },
-  list: {
-    gap: 10,
+  count: {
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
+  },
+  notice: {
+    padding: spacing.lg,
+  },
+  // 한 줄에 셋을 놓되, 글꼴을 키워 안 들어가면 시각이 글자 중간에서 끊기는 대신 다음 줄로 넘어간다.
+  presets: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  preset: {
+    flexGrow: 1,
   },
   row: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.md,
   },
-  card: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 12,
+  linkCard: {
+    padding: 0,
+    gap: 0,
   },
-  body: {
-    fontSize: 14,
-    lineHeight: 20,
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
   },
-  hint: {
-    fontSize: 13,
-    lineHeight: 19,
+  linkLabel: {
+    flex: 1,
   },
-  input: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    fontSize: 16,
-    minHeight: 52,
+  divider: {
+    height: StyleSheet.hairlineWidth,
   },
 });
