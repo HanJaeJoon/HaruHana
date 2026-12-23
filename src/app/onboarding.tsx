@@ -1,7 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppColors, type AppColors } from '@/lib/branding';
 import { debounce } from '@/lib/debounce';
@@ -60,6 +69,7 @@ function isPreset(time: string): boolean {
  */
 export default function Onboarding() {
   const colors = useAppColors();
+  const insets = useSafeAreaInsets();
   const today = useToday();
   const router = useRouter();
   const { startGoal } = useHabit();
@@ -176,7 +186,12 @@ export default function Onboarding() {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      // 루트가 상단 인셋만큼 화면을 내려 그린다.
+      keyboardVerticalOffset={insets.top}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
       <ScrollView
         ref={scrollRef}
         style={styles.screen}
@@ -346,7 +361,7 @@ export default function Onboarding() {
           />
         )}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

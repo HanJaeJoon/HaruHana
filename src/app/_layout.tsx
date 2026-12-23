@@ -114,7 +114,11 @@ function BottomNav({ pathname, colors }: { pathname: string; colors: AppColors }
             accessibilityState={{ selected: active }}
             accessibilityLabel={label}
           >
-            <View style={[styles.navPill, active ? { backgroundColor: colors.accent } : null]}>
+            {/* Android가 비활성 알약 뷰를 생략했다가 활성될 때 새로 만들면서 borderRadius를 빠뜨리므로 생략을 막는다. */}
+            <View
+              collapsable={false}
+              style={[styles.navPill, active ? { backgroundColor: colors.accent } : null]}
+            >
               <TabIcon name={tab.icon} color={active ? colors.onAccent : colors.subtext} />
             </View>
             {/* 탭 폭이 고정이라 시스템 글꼴을 크게 키우면 한 줄 라벨이 잘린다. */}
