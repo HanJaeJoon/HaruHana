@@ -11,7 +11,8 @@
 ## 구성
 
 - `i18n/` - 로케일 감지와 i18n 인스턴스 생성
-- `theme.ts` - 라이트/다크 팔레트
+- `theme.ts` - 라이트/다크 팔레트, 브랜드 색 하나에서 글자 대비 4.5:1이 보장된 톤을 만드는
+  `brandTones`/`useBrandTones`, 오류 색 `useStatusColors`, 대비 계산 `contrastRatio`
 - `prefs.ts` - AsyncStorage 기반 값 저장/복원
 - `ads/` - AdMob 배너와 UMP 광고 동의 (아래 참고)
 
