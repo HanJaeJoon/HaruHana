@@ -16,10 +16,11 @@ type Props = {
   onChangeText: (value: string) => void;
   colors: AppColors;
   placeholder?: string;
+  onFocus?: () => void;
 };
 
 /** 시각 직접 입력 칸. 온보딩과 설정 화면이 같은 것을 쓴다. */
-export function TimeInput({ value, onChangeText, colors, placeholder }: Props) {
+export function TimeInput({ value, onChangeText, colors, placeholder, onFocus }: Props) {
   const hintId = useId();
   const [blurred, setBlurred] = useState(false);
   const impossibleHour = value.length >= 2 && Number(value.slice(0, 2)) > 23;
@@ -31,7 +32,10 @@ export function TimeInput({ value, onChangeText, colors, placeholder }: Props) {
       <TextField
         value={value}
         onChangeText={(v) => onChangeText(formatTimeInput(v))}
-        onFocus={() => setBlurred(false)}
+        onFocus={() => {
+          setBlurred(false);
+          onFocus?.();
+        }}
         onBlur={() => setBlurred(true)}
         placeholder={placeholder}
         keyboardType="number-pad"
