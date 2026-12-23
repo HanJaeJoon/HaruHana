@@ -1,4 +1,5 @@
 import { Stack, useRouter, usePathname } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,6 +57,8 @@ function Shell() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      {/* 앱은 시스템 테마를 따른다. 지정하지 않으면 라이트에서도 흰 아이콘이라 배경에 묻힌다. */}
+      <StatusBar style="auto" />
       <Stack
         screenOptions={{
           headerShown: false,
