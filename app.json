@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.hanjaejoon.haruhana",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#f5f5f5",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
