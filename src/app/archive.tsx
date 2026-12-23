@@ -36,7 +36,7 @@ export default function Archive() {
       {archive.map((entry) => {
         const achieved = entry.outcome === 'achieved';
         return (
-          <Card key={entry.goal.id} colors={colors} style={styles.card}>
+          <Card key={entry.goal.id} accessible colors={colors} style={styles.card}>
             <View style={styles.cardHeader}>
               {/* 달성/마감은 색이 아니라 채움과 외곽선으로 가른다. */}
               <View

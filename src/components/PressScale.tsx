@@ -33,7 +33,8 @@ export function PressScale({ style, contentStyle, children, ...pressable }: Prop
             styles.content,
             contentStyle,
             {
-              opacity: pressed ? 0.85 : 1,
+              // 축소가 빠지면 0.85 만으로는 눌림이 거의 보이지 않는다.
+              opacity: pressed ? (reduced ? 0.6 : 0.85) : 1,
               transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
               transitionProperty: ['opacity', 'transform'],
               transitionDuration: reduced ? 0 : motion.fast,

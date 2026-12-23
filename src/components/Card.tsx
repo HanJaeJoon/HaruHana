@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, useColorScheme, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { StyleSheet, View, useColorScheme, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
 import type { AppColors } from '@/lib/branding';
-import { easeOut, motion, radius, shadow, spacing } from '@/lib/tokens';
+import { radius, shadow, spacing } from '@/lib/tokens';
 
 type Props = Pick<ViewProps, 'accessible' | 'accessibilityRole' | 'accessibilityLabel'> & {
   colors: AppColors;
@@ -14,9 +13,11 @@ type Props = Pick<ViewProps, 'accessible' | 'accessibilityRole' | 'accessibility
   children: ReactNode;
 };
 
-/** 카드 면의 공통 모양. variant 가 바뀌면 배경색이 이어지며 바뀐다 (오늘 카드의 기록/되돌리기). */
+/**
+ * 카드 면의 공통 모양.
+ * 배경색에 transition 을 걸지 않는다 - 글자색은 즉시 바뀌므로 전환 초반에 글자가 면에 묻힌다.
+ */
 export function Card({ colors, variant = 'surface', style, children, ...accessibility }: Props) {
-  const reduced = useReducedMotion();
   const dark = useColorScheme() === 'dark';
 
   const face = {
@@ -28,23 +29,18 @@ export function Card({ colors, variant = 'surface', style, children, ...accessib
   }[variant];
 
   return (
-    <Animated.View
+    <View
       {...accessibility}
       style={[
         styles.card,
         variant === 'notice' ? styles.notice : null,
         variant === 'surface' && !dark ? styles.shadow : null,
         face,
-        {
-          transitionProperty: 'backgroundColor',
-          transitionDuration: reduced ? 0 : motion.base,
-          transitionTimingFunction: easeOut,
-        },
         style,
       ]}
     >
       {children}
-    </Animated.View>
+    </View>
   );
 }
 

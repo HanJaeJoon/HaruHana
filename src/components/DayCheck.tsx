@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import type { AppColors } from '@/lib/branding';
@@ -21,6 +21,8 @@ type Props = {
   size?: 'lg' | 'md';
   /** inverse = 카드가 accent 면일 때. */
   tone?: 'default' | 'inverse';
+  /** 한 화면에 여러 날이 놓일 때 버튼 이름 앞에 붙여 읽는 날 이름 ("어제" 등). */
+  dayName?: string;
 };
 
 /**
@@ -36,7 +38,16 @@ export function DayCheck({
   notDoneText,
   size = 'md',
   tone = 'default',
+  dayName,
 }: Props) {
+  const nameOf = (label: string) => (dayName ? `${dayName}, ${label}` : undefined);
+
+  const mark = (done: boolean) => {
+    onMark(done);
+    // 누른 버튼이 사라지고 결과 줄로 바뀌므로 스크린 리더에는 결과를 직접 알린다.
+    AccessibilityInfo.announceForAccessibility(done ? doneText : notDoneText);
+  };
+
   if (record) {
     const inverse = tone === 'inverse';
     const ink = inverse ? colors.onAccent : colors.text;
@@ -63,17 +74,33 @@ export function DayCheck({
         <Text style={[record.done ? type.bodyStrong : type.body, styles.marked, { color: ink }]}>
           {record.done ? doneText : notDoneText}
         </Text>
-        <PressButton label={t('undo')} onPress={onUndo} colors={colors} variant="text" tone={tone} />
+        <PressButton
+          label={t('undo')}
+          accessibilityLabel={nameOf(t('undo'))}
+          onPress={onUndo}
+          colors={colors}
+          variant="text"
+          tone={tone}
+        />
       </Animated.View>
     );
   }
 
   return (
     <View style={styles.row}>
-      <PressButton label={t('done')} onPress={() => onMark(true)} colors={colors} size={size} tone={tone} grow={1.6} />
+      <PressButton
+        label={t('done')}
+        accessibilityLabel={nameOf(t('done'))}
+        onPress={() => mark(true)}
+        colors={colors}
+        size={size}
+        tone={tone}
+        grow={1.6}
+      />
       <PressButton
         label={t('notDone')}
-        onPress={() => onMark(false)}
+        accessibilityLabel={nameOf(t('notDone'))}
+        onPress={() => mark(false)}
         colors={colors}
         variant="outline"
         size={size}
@@ -91,11 +118,15 @@ const styles = StyleSheet.create({
   },
   markedRow: {
     flexDirection: 'row',
+    // 큰 글꼴에서는 되돌리기가 다음 줄로 내려가 문구 칸을 넓게 남긴다.
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.md,
   },
   marked: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 140,
   },
   status: {
     width: 28,

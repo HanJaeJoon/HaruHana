@@ -30,6 +30,8 @@ export function TextField({ colors, invalid, size = 'md', style, onFocus, onBlur
       style={[
         styles.input,
         size === 'lg' ? styles.lg : null,
+        // 빈 칸의 placeholder 까지 굵으면 이미 입력한 값처럼 보인다.
+        size === 'lg' && input.value ? styles.lgFilled : null,
         { color: colors.text, borderColor: colors.outline, backgroundColor: colors.card },
         focused || invalid ? [styles.strong, { borderColor: colors.text }] : null,
         style,
@@ -50,6 +52,8 @@ const styles = StyleSheet.create({
   lg: {
     fontSize: 20,
     lineHeight: 28,
+  },
+  lgFilled: {
     fontWeight: '600',
   },
   strong: {
