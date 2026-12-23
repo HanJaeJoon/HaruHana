@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
-import { BRANDING, useAppColors, type AppColors } from '@/lib/branding';
+import { useAppColors, type AppColors } from '@/lib/branding';
 import { debounce } from '@/lib/debounce';
 import { GOAL_TITLE_MAX_LENGTH } from '@/lib/habit';
 import { t } from '@/lib/i18n';
@@ -192,12 +192,9 @@ export default function Onboarding() {
         >
           {step === 'stairs' && (
             <>
-              <View style={styles.brand}>
-                <Text style={[type.label, styles.appName, { color: colors.subtext }]}>{BRANDING.appName}</Text>
-                <Text style={[type.subtitle, { color: colors.text }]}>{t('tagline')}</Text>
-              </View>
               <Block title={t(TITLE_KEY.stairs)} body={t('obStairsBody')} colors={colors} />
               <Stairs colors={colors} />
+              <Text style={[type.subtitle, { color: colors.text }]}>{t('tagline')}</Text>
             </>
           )}
 
@@ -355,16 +352,13 @@ export default function Onboarding() {
 
 function StepProgress({ current, total, colors }: { current: number; total: number; colors: AppColors }) {
   return (
-    <View accessible accessibilityLabel={t('obStepA11y', { current, total })} style={styles.progress}>
-      <Text style={[type.caption, styles.tabular, { color: colors.subtext }]}>{t('obStep', { current, total })}</Text>
-      <View style={styles.segments}>
-        {ORDER.map((name, index) => (
-          <View
-            key={name}
-            style={[styles.segment, { backgroundColor: index < current ? colors.accent : colors.buttonBg }]}
-          />
-        ))}
-      </View>
+    <View accessible accessibilityLabel={t('obStepA11y', { current, total })} style={styles.segments}>
+      {ORDER.map((name, index) => (
+        <View
+          key={name}
+          style={[styles.segment, { backgroundColor: index < current ? colors.accent : colors.outline }]}
+        />
+      ))}
     </View>
   );
 }
@@ -425,9 +419,6 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.xxl,
   },
-  progress: {
-    gap: spacing.sm,
-  },
   segments: {
     flexDirection: 'row',
     gap: 6,
@@ -439,13 +430,6 @@ const styles = StyleSheet.create({
   },
   step: {
     gap: spacing.xxl,
-  },
-  brand: {
-    gap: spacing.xs,
-  },
-  appName: {
-    // 라벨의 대문자 변환을 끈다. 앱 이름은 표기 그대로 보인다.
-    textTransform: 'none',
   },
   block: {
     gap: spacing.md,
@@ -469,9 +453,6 @@ const styles = StyleSheet.create({
   },
   count: {
     textAlign: 'right',
-    fontVariant: ['tabular-nums'],
-  },
-  tabular: {
     fontVariant: ['tabular-nums'],
   },
   context: {

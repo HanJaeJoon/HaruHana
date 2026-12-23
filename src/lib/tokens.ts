@@ -16,7 +16,7 @@ export const type = {
   bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   small: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },
+  label: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
 } satisfies Record<string, TextStyle>;
 
 export const motion = { fast: 120, base: 200, slow: 400 } as const;

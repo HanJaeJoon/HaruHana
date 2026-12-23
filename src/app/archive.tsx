@@ -7,7 +7,6 @@ import { doneCount } from '@/lib/records';
 import { radius, spacing, type } from '@/lib/tokens';
 
 import { Card } from '@/components/Card';
-import { TabIcon } from '@/components/TabIcon';
 
 /**
  * 지난 목표의 성공 목록. v1 은 카드 요약까지만 보여준다.
@@ -24,13 +23,10 @@ export default function Archive() {
       </Text>
 
       {archive.length === 0 && (
-        <View style={styles.empty}>
-          <View style={[styles.emptyIcon, { backgroundColor: colors.buttonBg }]}>
-            <TabIcon name="archive" size={36} color={colors.subtext} />
-          </View>
+        <Card colors={colors} variant="muted">
           <Text style={[styles.emptyTitle, { color: colors.text }]}>{t('archiveEmpty')}</Text>
           <Text style={[styles.emptyHint, { color: colors.subtext }]}>{t('archiveEmptyHint')}</Text>
-        </View>
+        </Card>
       )}
 
       {archive.map((entry) => {
@@ -83,28 +79,11 @@ const styles = StyleSheet.create({
   title: {
     ...type.title,
   },
-  empty: {
-    // content 의 gap 과 합쳐 제목 아래 48 을 띄운다.
-    paddingTop: spacing.huge - spacing.xxl,
-    paddingHorizontal: spacing.xxl,
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  emptyIcon: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
   emptyTitle: {
-    ...type.subtitle,
-    textAlign: 'center',
+    ...type.bodyStrong,
   },
   emptyHint: {
     ...type.small,
-    textAlign: 'center',
   },
   card: {
     gap: spacing.md,

@@ -161,9 +161,6 @@ const styles = StyleSheet.create({
   },
   navLabel: {
     ...type.label,
-    // 탭 라벨은 문장처럼 읽는 이름이라 대문자로 바꾸지 않는다.
-    textTransform: 'none',
-    letterSpacing: 0,
     fontWeight: '400',
     textAlign: 'center',
   },

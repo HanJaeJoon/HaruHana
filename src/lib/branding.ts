@@ -8,7 +8,7 @@ import { useColorScheme } from 'react-native';
 import { useThemeColors, type ThemeColors } from '@/kit/theme';
 
 export const BRANDING = {
-  /** 화면 헤더와 공유 이미지에 표시되는 이름. app.json 의 expo.name 과 맞춘다. */
+  /** 알림 제목에 표시되는 이름. app.json 의 expo.name 과 맞춘다. */
   appName: 'HaruHana',
 
   /**

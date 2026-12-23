@@ -94,7 +94,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
       </Text>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={[type.label, { color: colors.subtext }]}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
           {t('settingsGoalEdit')}
         </Text>
         <Card colors={colors}>
@@ -150,7 +150,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
         <Text
           nativeID="settings-one-thing-label"
           accessibilityRole="header"
-          style={[type.label, { color: colors.subtext }]}
+          style={[styles.sectionTitle, { color: colors.text }]}
         >
           {t('settingsOneThing')}
         </Text>
@@ -180,7 +180,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
       </View>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={[type.label, { color: colors.subtext }]}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
           {t('settingsNotification')}
         </Text>
         <Card colors={colors}>
@@ -256,7 +256,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
       </View>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={[type.label, { color: colors.subtext }]}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
           {t('settingsGoalSection')}
         </Text>
         {confirming ? (
@@ -304,7 +304,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
       </View>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={[type.label, { color: colors.subtext }]}>
+        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
           {t('settingsAdsSection')}
         </Text>
         <Card colors={colors} style={styles.linkCard}>
@@ -344,6 +344,10 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.sm,
+  },
+  sectionTitle: {
+    ...type.small,
+    fontWeight: '600',
   },
   field: {
     gap: spacing.sm,

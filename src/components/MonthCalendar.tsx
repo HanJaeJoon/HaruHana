@@ -144,7 +144,6 @@ const styles = StyleSheet.create({
   },
   weekday: {
     ...type.label,
-    textTransform: 'none',
     flex: 1,
     textAlign: 'center',
   },

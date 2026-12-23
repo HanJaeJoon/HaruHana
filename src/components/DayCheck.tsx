@@ -27,7 +27,7 @@ type Props = {
 
 /**
  * 하루의 이진 체크. 앱은 측정하지 않고 판정은 사용자가 한다.
- * [해냈다]는 채운 버튼, [못 했다]는 외곽선 버튼 - 색으로 구분하지 않는다.
+ * 채운 버튼은 오늘(lg)의 [해냈다] 하나뿐이고, 어제(md)의 [해냈다]와 [못 했다]는 외곽선이다 - 색으로 구분하지 않는다.
  */
 export function DayCheck({
   record,
@@ -93,6 +93,7 @@ export function DayCheck({
         accessibilityLabel={nameOf(t('done'))}
         onPress={() => mark(true)}
         colors={colors}
+        variant={size === 'lg' ? 'filled' : 'outline'}
         size={size}
         tone={tone}
         grow={1.6}
