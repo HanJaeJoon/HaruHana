@@ -21,7 +21,7 @@ const CHANNEL_ID = 'daily-one-thing';
  * - off: 알림을 쓰지 않기로 한 상태 (time 이 null)
  * - permission-undetermined: 아직 한 번도 묻지 않았다 (canPrompt: false 일 때만 나온다)
  * - permission-denied: 사용자가 거부했다. 다시 물어볼 수는 있다
- * - permission-blocked: 기기 설정에서 막혀 있어 앱이 다시 물을 수 없다
+ * - permission-blocked: 기기 설정에서 막혀 있어 앱이 다시 물을 수 없다 (Android 에서 채널만 끈 경우도 같다)
  * - unsupported: Expo Go / 웹이라 알림 네이티브 기능을 쓸 수 없다
  * - unavailable: 설치한 앱인데 예약 호출이 실패했거나 예약이 등록되지 않았다
  */
@@ -72,14 +72,14 @@ export async function syncDailyReminder(
 ): Promise<ReminderSyncResult> {
   const canPrompt = opts?.canPrompt ?? true;
   try {
-    await ensureChannel();
+    const channelOn = await ensureChannel();
 
     if (!time) {
       await Notifications.cancelAllScheduledNotificationsAsync();
       return 'off';
     }
 
-    const permission = await checkPermission(canPrompt);
+    const permission = await checkPermission(canPrompt, channelOn);
     if (permission !== 'granted') return permission;
 
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -115,8 +115,8 @@ export async function syncDailyReminder(
 export async function requestReminderPermission(): Promise<PermissionResult | 'unsupported' | 'unavailable'> {
   try {
     // Android 13 이상은 채널이 하나도 없으면 권한 다이얼로그가 뜨지 않는다.
-    await ensureChannel();
-    return await checkPermission(true);
+    const channelOn = await ensureChannel();
+    return await checkPermission(true, channelOn);
   } catch (error) {
     if (__DEV__) console.warn('[notifications] requestReminderPermission 실패', error);
     return failureResult();
@@ -141,22 +141,26 @@ function failureResult(): 'unsupported' | 'unavailable' {
 
 type PermissionResult = 'granted' | 'permission-undetermined' | 'permission-denied' | 'permission-blocked';
 
-async function checkPermission(canPrompt: boolean): Promise<PermissionResult> {
+async function checkPermission(canPrompt: boolean, channelOn: boolean): Promise<PermissionResult> {
+  // 권한이 있어도 채널이 꺼져 있으면 알림이 오지 않고, 앱이 다시 켤 수도 없다.
+  const granted = channelOn ? 'granted' : 'permission-blocked';
   const current = await Notifications.getPermissionsAsync();
-  if (current.granted) return 'granted';
+  if (current.granted) return granted;
   if (!current.canAskAgain) return 'permission-blocked';
   if (!canPrompt) return current.status === 'undetermined' ? 'permission-undetermined' : 'permission-denied';
   const asked = await Notifications.requestPermissionsAsync();
-  if (asked.granted) return 'granted';
+  if (asked.granted) return granted;
   return asked.canAskAgain ? 'permission-denied' : 'permission-blocked';
 }
 
-/** Android 8 이상은 채널 없이는 알림이 표시되지 않는다. */
-async function ensureChannel(): Promise<void> {
-  if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+/** Android 8 이상은 채널 없이는 알림이 표시되지 않는다. 사용자가 채널을 꺼 두었으면 false 를 준다. */
+async function ensureChannel(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  // 이미 있는 채널이면 사용자가 바꾼 중요도가 그대로 돌아온다.
+  const channel = await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: t('notificationChannel'),
     importance: Notifications.AndroidImportance.DEFAULT,
     // 소리를 끄면 안드로이드에서 배너가 뜨지 않으므로 기본 소리를 그대로 둔다.
   });
+  return channel?.importance !== Notifications.AndroidImportance.NONE;
 }

@@ -20,7 +20,7 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(async () => 'id-1'),
   getAllScheduledNotificationsAsync: jest.fn(async () => [{ identifier: 'id-1' }]),
   SchedulableTriggerInputTypes: { DAILY: 'daily' },
-  AndroidImportance: { DEFAULT: 3 },
+  AndroidImportance: { NONE: 2, DEFAULT: 5 },
 }));
 
 const mocked = Notifications as unknown as {
@@ -160,6 +160,22 @@ describe('syncDailyReminder', () => {
     expect(mocked.setNotificationChannelAsync.mock.invocationCallOrder[0]).toBeLessThan(
       mocked.getPermissionsAsync.mock.invocationCallOrder[0]
     );
+  });
+
+  it('권한이 있어도 채널이 꺼져 있으면 permission-blocked 를 주고 예약을 건드리지 않는다 (안드로이드)', async () => {
+    const original = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    mocked.setNotificationChannelAsync.mockResolvedValue({ importance: Notifications.AndroidImportance.NONE });
+
+    const blocked = await syncDailyReminder('07:00', '30분 걷기', { canPrompt: false });
+    const off = await syncDailyReminder(null, '');
+    mocked.setNotificationChannelAsync.mockResolvedValue({ importance: Notifications.AndroidImportance.DEFAULT });
+    const scheduled = await syncDailyReminder('07:00', '30분 걷기', { canPrompt: false });
+
+    Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+
+    expect([blocked, off, scheduled]).toEqual(['permission-blocked', 'off', 'scheduled']);
+    expect(mocked.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
   });
 });
 
