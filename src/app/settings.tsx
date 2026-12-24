@@ -1,7 +1,8 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
   AccessibilityInfo,
+  Keyboard,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -92,17 +93,29 @@ function SettingsForm({ goal }: { goal: Goal }) {
   const scrollRef = useRef<ScrollView>(null);
   // innerViewRef의 타입이 null을 받지 않는다.
   const contentRef = useRef<View>(null!);
+  const goalTitleRef = useRef<View>(null);
   const oneThingRef = useRef<View>(null);
   const timeRef = useRef<View>(null);
 
   // Android는 포커스된 칸까지만 키보드 위로 올리므로, 칸 아래의 저장 버튼과 안내 줄도 보이게 묶음을 위로 올려 둔다.
-  const scrollToBlock = (block: RefObject<View | null>) => {
+  const focusedBlock = useRef<RefObject<View | null> | null>(null);
+  const scrollToFocusedBlock = useCallback(() => {
     if (!contentRef.current) return;
-    block.current?.measureLayout(contentRef.current, (_x, y) =>
+    focusedBlock.current?.current?.measureLayout(contentRef.current, (_x, y) =>
       // 애니메이션 중에 키보드가 뜨면 네이티브 스크롤과 겹친다.
       scrollRef.current?.scrollTo({ y: y - spacing.xl, animated: false })
     );
+  }, []);
+  const focusBlock = (block: RefObject<View | null>) => {
+    focusedBlock.current = block;
+    scrollToFocusedBlock();
   };
+
+  // 뒤로 가기로 키보드만 닫으면 포커스가 남아, 같은 칸을 다시 눌러도 onFocus가 오지 않는다.
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', scrollToFocusedBlock);
+    return () => subscription.remove();
+  }, [scrollToFocusedBlock]);
 
   const finish = async (outcome: Outcome) => {
     await finishGoal(outcome, today);
@@ -131,7 +144,8 @@ function SettingsForm({ goal }: { goal: Goal }) {
             {t('settingsGoalEdit')}
           </Text>
           <Card colors={colors}>
-            <View style={styles.field}>
+            {/* 저장 버튼까지 길어서 구획 제목이 아니라 이 칸을 맨 위에 맞춘다. */}
+            <View ref={goalTitleRef} style={styles.field}>
               <Text nativeID="settings-goal-title-label" style={[type.small, { color: colors.text }]}>
                 {t('settingsGoalTitle')}
               </Text>
@@ -141,6 +155,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
                   setTitleDraft(value);
                   setGoalSaved(false);
                 }}
+                onFocus={() => focusBlock(goalTitleRef)}
                 accessibilityLabelledBy="settings-goal-title-label"
                 colors={colors}
               />
@@ -194,7 +209,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
                 setDraft(value);
                 setOneThingSaved(false);
               }}
-              onFocus={() => scrollToBlock(oneThingRef)}
+              onFocus={() => focusBlock(oneThingRef)}
               accessibilityLabelledBy="settings-one-thing-label"
               multiline
               colors={colors}
@@ -262,7 +277,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
                   // 같은 값이면 다시 예약할 것이 없다 (한 글자 지웠다 같은 값을 넣은 경우 등).
                   if (isTimeString(value) && value !== settings.notificationTime) setNotificationTime(value);
                 }}
-                onFocus={() => scrollToBlock(timeRef)}
+                onFocus={() => focusBlock(timeRef)}
                 placeholder={t('obNotifyCustom')}
                 colors={colors}
               />

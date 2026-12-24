@@ -1,13 +1,15 @@
-import { AccessibilityInfo } from 'react-native';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { AccessibilityInfo, Keyboard, ScrollView, View, type KeyboardEvent } from 'react-native';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import Settings from '@/app/settings';
 import { AreaPicker } from '@/components/AreaPicker';
 import { GoalTitleInput } from '@/components/GoalTitleInput';
 import { PressButton } from '@/components/PressButton';
 import { TextField } from '@/components/TextField';
+import { TimeInput } from '@/components/TimeInput';
 import { t } from '@/lib/i18n';
 import type { Goal } from '@/lib/model';
+import { spacing } from '@/lib/tokens';
 
 const GOAL: Goal = { id: 'g1', title: '목표', area: 'job', oneThing: '하나', createdAt: '2026-06-01' };
 
@@ -84,4 +86,38 @@ test('문구를 저장하면 버튼이 저장했음을 알리고, 다시 고치�
 
   act(() => oneThingInput().props.onChangeText('또 다른 하나'));
   expect(button(t('settingsOneThingSave'))?.props.disabled).toBe(false);
+});
+
+// 뒤로 가기로 키보드만 닫으면 포커스가 남아 onFocus 가 다시 오지 않는다.
+test('포커스가 남은 칸에서 키보드가 다시 열려도 그 칸의 묶음으로 스크롤한다', () => {
+  const addListener = jest.spyOn(Keyboard, 'addListener');
+  act(() => renderer.unmount());
+  act(() => {
+    renderer = create(<Settings />);
+  });
+  const scroll = renderer.root.findByType(ScrollView).props;
+  scroll.innerViewRef.current = {};
+  const scrollTo = jest.spyOn(scroll.ref.current, 'scrollTo').mockImplementation(() => {});
+  const placeBlock = (input: ReactTestInstance, y: number) => {
+    let block = input.parent!;
+    while (!(block.type === View && block.props.ref)) block = block.parent!;
+    block.props.ref.current = {
+      measureLayout: (_to: unknown, done: (x: number, y: number) => void) => done(0, y),
+    };
+  };
+  const showKeyboard = () =>
+    addListener.mock.calls
+      .filter(([event]) => event === 'keyboardDidShow')
+      .forEach(([, listener]) => listener({} as KeyboardEvent));
+
+  const time = renderer.root.findByType(TimeInput);
+  [titleInput(), oneThingInput(), time].forEach((input, index) => {
+    const y = 100 * (index + 1);
+    placeBlock(input, y);
+    scrollTo.mockClear();
+    act(() => input.props.onFocus());
+    showKeyboard();
+    expect(scrollTo.mock.calls).toEqual(Array(2).fill([{ y: y - spacing.xl, animated: false }]));
+  });
+  addListener.mockRestore();
 });
