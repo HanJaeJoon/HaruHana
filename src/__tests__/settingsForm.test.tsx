@@ -16,7 +16,7 @@ const GOAL: Goal = { id: 'g1', title: '목표', area: 'job', oneThing: '하나',
 let mockHabit: Record<string, unknown>;
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
-jest.mock('expo-router', () => ({ Redirect: () => null, useRouter: () => ({ replace: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), useRouter: jest.fn() }));
 jest.mock('@/kit/ads/consent', () => ({ usePrivacyOptionsRequired: () => false, showPrivacyOptions: jest.fn() }));
 jest.mock('@/lib/habitContext', () => ({ useHabit: () => mockHabit }));
 

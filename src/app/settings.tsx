@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
   AccessibilityInfo,
@@ -48,9 +48,19 @@ export default function Settings() {
     return <View style={[styles.screen, { backgroundColor: colors.background }]} />;
   }
   if (status === 'onboarding' || !goal) {
-    return <Redirect href="/onboarding" />;
+    return <DismissToToday />;
   }
   return <SettingsForm goal={goal} />;
+}
+
+/**
+ * 목표가 없으면 오늘로 돌아가고, 오늘이 자신을 온보딩으로 바꾼다.
+ * 여기서 바로 온보딩으로 바꾸면 아래에 오늘이 남아 뒤로 가기 한 번을 삼킨다.
+ */
+function DismissToToday() {
+  const router = useRouter();
+  useFocusEffect(useCallback(() => router.dismissTo('/'), [router]));
+  return null;
 }
 
 /** 초안의 초기값이 goal 에서 나오므로 goal 이 준비된 뒤에만 마운트한다. */
@@ -58,7 +68,6 @@ function SettingsForm({ goal }: { goal: Goal }) {
   const colors = useAppColors();
   const insets = useSafeAreaInsets();
   const today = useToday();
-  const router = useRouter();
   // 규제 지역(EEA/UK)에서만 UMP 가 REQUIRED 를 준다. 그 밖에서는 항상 false 라 버튼이 없다.
   const privacyOptionsRequired = usePrivacyOptionsRequired();
   const { settings, reminderStatus, updateOneThing, updateGoal, setNotificationTime, finishGoal } = useHabit();
@@ -116,11 +125,6 @@ function SettingsForm({ goal }: { goal: Goal }) {
     const subscription = Keyboard.addListener('keyboardDidShow', scrollToFocusedBlock);
     return () => subscription.remove();
   }, [scrollToFocusedBlock]);
-
-  const finish = async (outcome: Outcome) => {
-    await finishGoal(outcome, today);
-    router.replace('/onboarding');
-  };
 
   return (
     <KeyboardAvoidingView
@@ -326,7 +330,7 @@ function SettingsForm({ goal }: { goal: Goal }) {
                 />
                 <PressButton
                   label={confirming === 'achieved' ? t('settingsAchieved') : t('settingsClose')}
-                  onPress={() => finish(confirming)}
+                  onPress={() => void finishGoal(confirming, today)}
                   colors={colors}
                   grow
                 />

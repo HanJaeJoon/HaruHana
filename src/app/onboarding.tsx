@@ -169,7 +169,7 @@ export default function Onboarding() {
     saveDraftRef.current.cancel();
     await onboardingDraftStore.remove();
     await startGoal({ title, oneThing, area, notificationTime: notify ?? null }, today);
-    // 설정에서 들어온 [오늘, 온보딩]에서는 아래의 오늘로 돌아가고, 첫 실행이면 이 화면을 바꿔 끼운다.
+    // 스택에 이 화면만 있으면 오늘로 바꿔 끼우고, 아래에 오늘이 있으면 그리로 돌아간다.
     router.dismissTo('/');
   };
 
