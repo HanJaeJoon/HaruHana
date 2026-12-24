@@ -66,7 +66,9 @@ export function MonthCalendar({ month, records, today, colors, locale, onSelectD
               .join(', ');
 
             const content = (
+              // Android가 테두리 없는 칸의 뷰를 생략했다가 다시 만들면서 borderRadius를 빠뜨리므로 생략을 막는다.
               <View
+                collapsable={false}
                 style={[
                   styles.circle,
                   // 못 한 날과 미기록은 여기서 갈리지 않는다. 테두리는 오늘과 고칠 수 있는 어제에만 있다.
