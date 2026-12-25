@@ -44,9 +44,10 @@ export function useHabitState() {
     /**
      * 저장된 설정대로 다시 예약한다. 여러 번 불러도 결과가 같다.
      * 사용자가 부른 것이 아니므로 권한 다이얼로그는 띄우지 않는다(canPrompt: false).
+     * 목표가 없으면(oneThing 이 빈 문자열) 알릴 것이 없으므로 저장된 시각이 있어도 취소만 한다.
      */
     async function resync(time: string | null, oneThing: string) {
-      const result = await syncDailyReminder(time, oneThing, { canPrompt: false });
+      const result = await syncDailyReminder(oneThing ? time : null, oneThing, { canPrompt: false });
       if (!cancelled) setReminderStatus(result);
     }
 

@@ -105,6 +105,32 @@ describe('useHabitState() 자동 동기화', () => {
     await settingsStore.remove();
   });
 
+  it('목표가 없으면 켤 때도 돌아올 때도 예약하지 않고, 저장된 시각은 남긴다', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { syncDailyReminder } = require('../notifications') as { syncDailyReminder: jest.Mock };
+    const saved = { notificationTime: '08:00', celebrated66: false };
+    await goalStore.remove();
+    await settingsStore.save(saved);
+    const habit = await mountHabit();
+    expect(habit.current().status).toBe('onboarding');
+
+    await act(async () =>
+      jest.mocked(AppState.addEventListener).mock.calls.forEach(([, listener]) => listener('active'))
+    );
+
+    // 시각이 null 이면 남아 있던 예약을 취소하기만 한다.
+    expect(syncDailyReminder.mock.calls).toEqual(Array(2).fill([null, '', { canPrompt: false }]));
+    expect(habit.current().settings).toEqual(saved);
+    expect(await settingsStore.load()).toEqual(saved);
+
+    await act(async () =>
+      habit.current().startGoal({ title: '새 목표', oneThing: '1시간', notificationTime: '08:00' }, '2026-08-20')
+    );
+    expect(syncDailyReminder).toHaveBeenLastCalledWith('08:00', '1시간', { canPrompt: false });
+    await act(async () => habit.renderer.unmount());
+    await settingsStore.remove();
+  });
+
   it('목표를 시작할 때는 권한을 다시 묻지 않는다 (온보딩 알림 단계에서 이미 물었다)', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { syncDailyReminder } = require('../notifications') as { syncDailyReminder: jest.Mock };
