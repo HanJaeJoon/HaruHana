@@ -52,8 +52,13 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// 앞선 동기화. syncNow 는 실패도 반환값으로 주므로 거부되지 않는다.
+let previous: Promise<unknown> = Promise.resolve();
+
 /**
  * 예약 상태를 알림 시각과 문구에 맞춘다.
+ *
+ * 부른 순서대로 하나씩 실행한다. 겹치면 취소, 취소, 예약, 예약 순서가 되어 알림이 두 번 온다.
  *
  * 항상 전부 취소하고 다시 예약한다 (예약이 하나뿐이라 이게 가장 단순하다).
  * time 이 null 이면 취소만 한다.
@@ -65,7 +70,17 @@ Notifications.setNotificationHandler({
  * Expo Go 와 웹에는 네이티브 모듈이 없어 호출이 실패할 수 있다. 알림은 부가 기능이므로
  * 앱은 그대로 동작하게 두고, 실패는 반환값으로만 알린다.
  */
-export async function syncDailyReminder(
+export function syncDailyReminder(
+  time: string | null,
+  oneThing: string,
+  opts?: SyncDailyReminderOptions
+): Promise<ReminderSyncResult> {
+  const current = previous.then(() => syncNow(time, oneThing, opts));
+  previous = current;
+  return current;
+}
+
+async function syncNow(
   time: string | null,
   oneThing: string,
   opts?: SyncDailyReminderOptions

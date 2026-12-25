@@ -110,6 +110,23 @@ describe('syncDailyReminder', () => {
     expect(mocked.requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
+  it('동시에 불려도 마지막 요청의 예약 하나만 남는다', async () => {
+    let hours: number[] = [];
+    mocked.cancelAllScheduledNotificationsAsync.mockImplementation(async () => {
+      hours = [];
+    });
+    mocked.scheduleNotificationAsync.mockImplementation(async ({ trigger }: { trigger: { hour: number } }) => {
+      hours.push(trigger.hour);
+    });
+
+    await Promise.all([syncDailyReminder('08:00', '30분 걷기'), syncDailyReminder('09:00', '30분 걷기')]);
+    expect(hours).toEqual([9]);
+
+    // 끄기가 진행 중인 예약과 겹쳐도 꺼진 채로 남는다.
+    await Promise.all([syncDailyReminder('08:00', '30분 걷기'), syncDailyReminder(null, '')]);
+    expect(hours).toEqual([]);
+  });
+
   it('시각이 null 이면 권한과 무관하게 취소하고 off 를 준다', async () => {
     givenPermission({ granted: false, canAskAgain: false });
 
