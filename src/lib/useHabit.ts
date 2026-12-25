@@ -31,10 +31,12 @@ export function useHabitState() {
   const [reminderStatus, setReminderStatus] = useState<ReminderSyncResult | null>(null);
 
   // 포그라운드 복귀 리스너가 최신 값을 읽되 리스너를 다시 달지는 않으려고 ref 로 들고 있는다.
-  const latest = useRef({ notificationTime: INITIAL_SETTINGS.notificationTime, oneThing: '' });
+  // 저장된 상태를 읽기 전에는 null 이다.
+  const latest = useRef<{ notificationTime: string | null; oneThing: string } | null>(null);
   useEffect(() => {
+    if (!loaded) return;
     latest.current = { notificationTime: settings.notificationTime, oneThing: goal?.oneThing ?? '' };
-  }, [settings.notificationTime, goal?.oneThing]);
+  }, [loaded, settings.notificationTime, goal?.oneThing]);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +70,9 @@ export function useHabitState() {
 
     // 포그라운드로 돌아올 때도 같은 확인을 한다 (기기 설정에서 알림을 켜고 돌아온 경우).
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
+      // Android 는 새로 켤 때도 'active' 를 보낸다. 읽기 전이면 빈 설정으로 예약을 지우고 그 결과가
+      // 위의 확인 결과를 덮으므로 건너뛴다.
+      if (state !== 'active' || !latest.current) return;
       void resync(latest.current.notificationTime, latest.current.oneThing);
     });
 

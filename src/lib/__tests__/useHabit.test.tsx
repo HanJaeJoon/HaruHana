@@ -1,7 +1,8 @@
+import { AppState } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import type { Area, Goal } from '../model';
-import { goalStore, recordsStore } from '../store';
+import { goalStore, recordsStore, settingsStore } from '../store';
 import { useHabitState } from '../useHabit';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -63,6 +64,45 @@ describe('useHabitState() 자동 동기화', () => {
     // 절전/강제 중지로 예약이 날아가거나 나중에 권한을 켠 경우를 여기서 되살린다.
     expect(syncDailyReminder).toHaveBeenCalledWith(null, goal.oneThing, { canPrompt: false });
     await act(async () => habit.renderer.unmount());
+  });
+
+  // Android 는 앱을 새로 켤 때도 저장된 상태를 다 읽기 전에 'active' 를 한 번 보낸다.
+  it('알림이 막힌 채 앱을 켜면 불러오는 중에 온 active 와 상관없이 차단 상태가 된다', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { syncDailyReminder } = require('../notifications') as { syncDailyReminder: jest.Mock };
+    await settingsStore.save({ notificationTime: '08:00', celebrated66: false });
+    // 예약 취소(시각이 null)는 권한 확인보다 늦게 끝난다.
+    syncDailyReminder.mockImplementation(async (time: string | null) => {
+      if (time !== null) return 'permission-blocked';
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return 'off';
+    });
+    // RN 의 jest 설정이 이미 mock 으로 바꿔 둔 함수라 기록만 읽는다.
+    const becomeActive = () =>
+      jest.mocked(AppState.addEventListener).mock.calls.forEach(([, listener]) => listener('active'));
+
+    let state!: State;
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(<Probe onState={(next) => (state = next)} />);
+    });
+    expect(state.status).toBe('loading');
+    await act(async () => {
+      becomeActive();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+
+    expect(state.reminderStatus).toBe('permission-blocked');
+    expect(syncDailyReminder.mock.calls).toEqual([['08:00', goal.oneThing, { canPrompt: false }]]);
+
+    // 불러온 뒤의 복귀는 그대로 다시 확인한다.
+    syncDailyReminder.mockImplementation(async () => 'scheduled');
+    await act(async () => becomeActive());
+    expect(state.reminderStatus).toBe('scheduled');
+
+    act(() => renderer.unmount());
+    syncDailyReminder.mockImplementation(async () => undefined);
+    await settingsStore.remove();
   });
 
   it('목표를 시작할 때는 권한을 다시 묻지 않는다 (온보딩 알림 단계에서 이미 물었다)', async () => {
