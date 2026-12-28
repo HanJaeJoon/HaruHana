@@ -89,13 +89,8 @@ def render_feature_graphic(path: Path, width: int = 1024, height: int = 500) -> 
     """
     big_w, big_h = width * SUPERSAMPLE, height * SUPERSAMPLE
 
-    # 위에서 아래로 아주 옅게 어두워지는 배경. #121212 주변에서만 움직이므로
-    # 색이 생기지 않는다. 폴리곤을 쌓으면 경계가 보이니 픽셀 행으로 만든다.
-    column = Image.new("RGB", (1, big_h))
-    for y in range(big_h):
-        v = round(28 - 14 * (y / big_h))
-        column.putpixel((0, y), (v, v, v))
-    image = column.resize((big_w, big_h)).convert("RGBA")
+    # 인앱에 그라디언트가 없으므로 배경은 단색으로 둔다.
+    image = Image.new("RGBA", (big_w, big_h), COAL)
 
     # ImageDraw 는 알파를 합성하지 않고 픽셀을 덮어쓴다. 반투명 눈금을 배경에
     # 직접 그리면 불투명해지므로 레이어를 따로 만들어 alpha_composite 로 얹는다.
