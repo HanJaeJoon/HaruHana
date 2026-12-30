@@ -192,7 +192,7 @@ Array<{ goal: Goal, records: Record[], closedAt: string, outcome: 'achieved' | '
 
 1. **[완료]** starter 복제 -> HaruHana 저장소에 새 커밋으로 내용 교체 (`.git`을 제외한 파일 복사로 이력 보존). 부딪히는 파일 3종의 처리:
    - `.gitignore` - starter 것 위에 `docs/superpowers/` 줄을 붙여 병합
-   - `.github/workflows/` - `cr.yml`(PR 코드 리뷰)은 유지하고 starter의 `build.yml`을 추가. 하는 일이 겹치지 않는다
+   - `.github/workflows/` - starter의 `build.yml`을 추가
    - `CLAUDE.md` - starter 것(`@AGENTS.md` 한 줄 + Expo 버전 문서 안내)은 복사하지 않고 HaruHana용으로 새로 씀. 스펙 요약이 아니라 코드에서 어기기 쉬운 제약만 담는다. `AGENTS.md`는 만들지 않고 Expo 문서 항목을 CLAUDE.md에 흡수. `.claude/settings.json`(expo 플러그인 활성화)은 그대로 가져옴
 2. **[완료]** 브랜딩 교체 + 무채색 accent 배선. `brandColor` 단일 상수를 `ACCENT`(테마별) + `useAccent()`로 대체. `app.json`은 name/slug/scheme/package와 splash·adaptiveIcon 배경을 무채색으로 (splash는 다크 변형 추가)
 3. **[완료]** 쓰지 않는 kit 모듈(currency/chart/share)과 의존성 제거, `expo-notifications` 설치, `npm ci` 통과 확인. 배너는 index에서 루트 레이아웃으로 옮겨 전 화면 공통으로 만들었다 (3절 화면 구성대로)

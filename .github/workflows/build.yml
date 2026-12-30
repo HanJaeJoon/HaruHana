@@ -5,6 +5,9 @@ on:
   # (workflow_dispatch 워크플로는 기본 브랜치에 파일이 있어야 UI 목록에 노출된다)
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   # 이 앱의 업로드 키 인증서 SHA-256.
   # 인증서 지문은 공개 정보이므로 저장소에 두어도 안전하다. 비밀은 키스토어와 비밀번호뿐이다.
@@ -80,7 +83,7 @@ jobs:
           echo "서명 시크릿 4개 확인 완료"
 
       # pnpm 버전은 package.json 의 packageManager 필드에서 읽는다
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
       - uses: actions/setup-node@v4
         with:
@@ -120,12 +123,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           # 기본값 'tools platform-tools' 의 tools 는 cmdline-tools 16.0 에서 없어져 sdkmanager 가 실패한다 (2026-10-03)
           packages: platform-tools
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
       - name: Expo prebuild
         run: pnpm expo prebuild --platform android --clean
