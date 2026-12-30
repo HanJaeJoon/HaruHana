@@ -10,9 +10,7 @@ allowBuilds:
 
 # 보안 픽스 강제 (전부 expo CLI / metro / config-plugins 경유 빌드 타임 전이 의존).
 # pnpm 11 은 package.json 의 pnpm 필드(pnpm.overrides)를 읽지 않으므로 반드시 여기 둔다.
-# xcode 의 uuid 만 중첩 오버라이드 문법(부모>자식)을 쓴다.
 overrides:
-  xcode>uuid: ^11.1.1
   # Dependabot 2026-11-01: decode-uri-component high(<= 0.5.0).
   # 0.4+는 ESM 전용인데 query-string 7이 require 결과를 함수로 부르므로 CJS 래퍼(vendor/decode-uri-component)로 바꾼다.
   # 실제 구현은 @decode-uri-component/esm(=npm decode-uri-component@0.5.1).
@@ -23,10 +21,6 @@ overrides:
   '@xmldom/xmldom@0.9': '>=0.9.12 <1'
   # Dependabot 공개 알림 (2026-10, TSLA4Tesla canary 와 동일 패턴).
   # braces@3.0.3: 수정 버전 미출시(취약 범위에 포함, override할 패치 없음).
-  # image-size: 1.2.1(metro) 를 2.0.4 파서로. 2.x 는 경로 인자를 받지 않아 metro Assets.js 가 깨지므로
-  # vendor/image-size 래퍼(경로면 readFileSync)로 바꾼다. 실제 파서는 @image-size/core(=npm image-size@2.0.4).
-  # 패치(2.0.3+)는 2026-09-15(KST) npm 출시.
-  image-size: file:./vendor/image-size
   # js-yaml: 3.x(jest istanbul)와 4.x가 공존 - 메이저별 패치만.
   'js-yaml@3': 3.15.2
   'js-yaml@4': 4.3.2
@@ -40,7 +34,8 @@ overrides:
   # Dependabot 2026-11-01: node-forge high(<= 1.4.0, 1.4.2 출시), zod high(< 4.6.6). zod 3.x 사본은 4 로 못 올려 4.x 만.
   # Dependabot 2026-11-24: node-forge medium(<= 1.4.2). 1.4.4는 출시 하루째라 1.4.3으로 고정.
   # Dependabot 2026-12-20: node-forge low(<= 1.4.3), 1.4.4 는 2026-11-23 출시.
-  node-forge: 1.4.4
+  # Dependabot 2026-12-29 (TSLA4Tesla canary): node-forge high 4건 포함 10건, 1.5.0에서 모두 수정.
+  node-forge: 1.5.0
   'zod@4': 4.6.6
   # Dependabot 2026-12-20 (TSLA4Tesla canary): cross-spawn critical/high, ws high, terser/semver medium.
   # 전부 같은 메이저 안의 패치다. ws/semver는 메이저가 둘씩 공존해 메이저별 선택자로 올린다.
@@ -56,3 +51,5 @@ overrides:
   # 11에서 지워진 makeRe/regexp/AST와 무관하다. 11.0.14 이상은 출시 10일 미만이라 11.0.13으로 고정.
   # typescript-estree는 8.73.0부터 ^11.0.1을 쓴다. @expo/fingerprint도 11을 받으면 지울 것. minimatch 3은 대상 아님.
   'minimatch@10': 11.0.13
+  # Dependabot 2026-12-30: ua-parser-js moderate(GHSA-xmcr-vgrj-vxj8, <= 1.0.41). react-native-web > fbjs 경유라 웹 번들에만 해당한다.
+  ua-parser-js: 1.0.42
